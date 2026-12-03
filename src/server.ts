@@ -298,10 +298,19 @@ async function askModel(bytes: Uint8Array, mediaType: string, known: Sheet[], tu
     ({ res, body } = await send());
   }
   const toolCall = () => body?.content?.find((b: any) => b.type === "tool_use");
-  if (res.ok && !toolCall() && body?.stop_reason !== "max_tokens") {
-    // Now and then the AI answers in words instead of calling the tool. Ask once more.
+  // Every try is paid for, so the tokens of failed tries are counted too.
+  const tokens = { in: 0, out: 0, tries: 1 };
+  const count = () => {
+    tokens.in += body?.usage?.input_tokens || 0;
+    tokens.out += body?.usage?.output_tokens || 0;
+  };
+  count();
+  // About 1 answer in 6 stops early with no tool call. Ask again, twice at most.
+  while (res.ok && !toolCall() && body?.stop_reason !== "max_tokens" && tokens.tries < 3) {
     console.error("AI gave no tool call", tune.model, body?.stop_reason, JSON.stringify(body?.content)?.slice(0, 300));
     ({ res, body } = await send());
+    tokens.tries++;
+    count();
   }
   if (!res.ok) {
     console.error("AI read failed", res.status, body?.error?.type, body?.error?.message);
@@ -310,7 +319,8 @@ async function askModel(bytes: Uint8Array, mediaType: string, known: Sheet[], tu
   if (body?.stop_reason === "max_tokens") throw new ReadError(422, "This sheet is too long to read in one photo. Take it in two photos.");
   const call = toolCall();
   if (!call?.input) throw new ReadError(502, "The reader did not answer. Try again.");
-  return call.input;
+  console.log(`AI read ${tune.model}: ${tokens.tries} ${tokens.tries === 1 ? "try" : "tries"}, ${tokens.in} tokens in, ${tokens.out} out`);
+  return Object.assign(call.input, { tokens });
 }
 
 // Makes a safe sheet definition out of what the AI proposed. Returns the definition and how old keys map to new ones.
@@ -554,7 +564,7 @@ async function read(req: Request, url: URL, ip: string): Promise<Response> {
   const def: SheetDef = sheet || proposed!;
   const shaped = shapeRead(def, ai, keys);
   if (!shaped.rows.length && !def.fields.length) return unreadable();
-  if (testing && url.searchParams.has("dry")) return json({ dry: true, sheet: sheet?.id ?? proposed, header: shaped.header, rows: shaped.rows, date: ai.date, ms, work: (ai.rows || []).map((r: any) => r?.work) });
+  if (testing && url.searchParams.has("dry")) return json({ dry: true, sheet: sheet?.id ?? proposed, header: shaped.header, rows: shaped.rows, date: ai.date, ms, tokens: ai.tokens, work: (ai.rows || []).map((r: any) => r?.work) });
 
   const dateOnSheet = isDate(ai.date);
   const date = dateOnSheet ? ai.date : today();
@@ -637,6 +647,8 @@ async function confirm(req: Request, id: string): Promise<Response> {
   if (!location) return fail(400, "Choose where you are working.");
   if (!by) return fail(400, "Enter who is confirming.");
   if (!isDate(body.date)) return fail(400, "Choose the date on the sheet.");
+  // A date further ahead is a typo or a misread. Tomorrow is allowed so a store in a later time zone is not refused.
+  if (body.date > new Date(Date.parse(today() + "T00:00:00Z") + 86_400_000).toISOString().slice(0, 10)) return fail(400, "That date has not happened yet. Choose the date on the sheet.");
 
   let sheet = sheetForEntry(e);
   if (!sheet) return fail(409, "This sheet can't be saved. Take the photo again.");
@@ -860,7 +872,9 @@ export async function handle(req: Request, ip: string): Promise<Response> {
     const sheet = getSheet(hit[1]);
     if (!sheet) return fail(404, "That sheet is not here.");
     const entries = db.query("select * from entries where sheet_id = ? and status = 'confirmed' order by date desc, at desc limit 200").all(sheet.id) as any[];
-    return json({ sheet, entries: entries.map((e) => entryOut(e, sheet)) });
+    // Removed sheets stay on view, so anyone can see what was taken out, by whom and when.
+    const removed = db.query("select * from entries where sheet_id = ? and status = 'removed' order by removed_at desc limit 50").all(sheet.id) as any[];
+    return json({ sheet, entries: entries.map((e) => entryOut(e, sheet)), removed: removed.map((e) => entryOut(e, sheet)) });
   }
   if (m === "GET" && (hit = path.match(/^\/data\/([a-z0-9-]+)\.csv$/))) {
     const sheet = getSheet(hit[1]);

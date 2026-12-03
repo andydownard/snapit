@@ -381,6 +381,16 @@ test("C15. confirm asks before a second sheet of the same kind, place and date, 
   expect((await send(c.body.entry.id, plain(c.body.entry.rows), { again: true })).status).toBe(200);
 });
 
+test("C17. confirm refuses a date after tomorrow, and takes today", async () => {
+  const def = { ...free, name: "Inventory C17" };
+  const a = await read(newSheet(def, [cells({ bale: "1", w: "1" })]));
+  const far = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  const bad = await send(a.body.entry.id, plain(a.body.entry.rows), { date: far });
+  expect(bad.status).toBe(400);
+  expect(bad.body).toEqual({ error: "That date has not happened yet. Choose the date on the sheet." });
+  expect((await send(a.body.entry.id, plain(a.body.entry.rows))).status).toBe(200);
+});
+
 test("C16. a second page adds its rows to the draft, and the Fixed count stays right", async () => {
   const def = { ...free, name: "Long log C16" };
   const r = await read(newSheet(def, [cells({ bale: "1", w: "10" }), cells({ bale: "2", w: "20" })]));

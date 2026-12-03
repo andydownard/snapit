@@ -94,6 +94,12 @@ def score_photo(vid, raw):
     v = VARS[vid]; a = raw["answer"]
     if raw["status"] != 200: return None
     cells = hour_cells(a)
+    rows = a.get("rows", [])
+    if not all(h in cells for h in HOURS) and len(rows) == len(HOURS):   # labels as printed, like "8:00" twice: go by place
+        cells = {}
+        for h, r in zip(HOURS, rows):
+            keys = list(r); t = r.get("donors") or (r[keys[1]] if len(keys) > 1 else {"v": None, "sure": False})
+            cells[h] = (t.get("v"), bool(t.get("sure")))
     res = {"id": vid, "diff": v["difficulty"], "hours": {}, "date_ok": date_ok(v["true_date"], a.get("date")), "date": a.get("date"), "ms": a.get("ms"), "client_s": raw.get("client_s")}
     tot = 0; abs_err = []
     for h in HOURS:

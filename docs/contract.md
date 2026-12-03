@@ -173,3 +173,11 @@ Adds a location. Returns `{ locations: string[] }`.
 - 40 reads in 10 minutes per address. The address is the `x-real-ip` header that Railway sets, then the connection's
   address. The first `x-forwarded-for` value is not trusted. A page photo counts as a read.
 - `DAILY_READS` reads per day in all (150 unless set).
+
+### `GET /api/sheets/<id>` also returns removed sheets
+
+```ts
+{ sheet: Sheet; entries: Entry[]; removed: Entry[] }   // removed: newest first, at most 50
+```
+
+The sheet page lists them under the sent sheets, with who removed each one and when.

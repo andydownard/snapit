@@ -86,13 +86,13 @@ def run_seed(base):
             print("sample", a["file"], call("PUT", f"{base}/api/samples/{a['kind']}?name=" + urllib.parse.quote(SAMPLES[a["kind"]]), photo(a["file"]), "image/jpeg"))
             continue
         model = os.environ.get("EVAL_MODEL", "claude-opus-5-5")
-        status, r = call("POST", base + "/api/read?location=Marion&model=" + model, photo(a["file"]), "image/jpeg")
+        status, r = call("POST", base + "/api/read?location=Marion%20East&model=" + model, photo(a["file"]), "image/jpeg")
         if status != 200: print("read failed", a["file"], status, r); continue
         sheet, entry = r["sheet"], r["entry"]
         cols = sheet["columns"]
         rows = [{cols[j]["key"]: ("" if v is None else str(v)) for j, v in enumerate(tr) if j < len(cols)} for tr in a["rows"]]
         header = {f["key"]: (entry["header"].get(f["key"], {}).get("v") or "") for f in sheet["fields"]}
-        body = {"name": sheet["name"], "date": a["date"], "location": "Marion", "by": "Sample data", "header": header, "rows": rows}
+        body = {"name": sheet["name"], "date": a["date"], "location": "Marion East", "by": "Sample data", "header": header, "rows": rows}
         status, c = call("POST", f"{base}/api/entries/{entry['id']}/confirm", json.dumps(body).encode(), "application/json")
         print("history", a["file"], status, c.get("error") or f"sheet {c['sheet']['id']}, {c['entry']['changes']} fixed, total {c['entry']['total']}, AI {entry['ms']/1000:.1f} s")
 
