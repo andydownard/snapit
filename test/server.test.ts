@@ -439,6 +439,69 @@ test("C16. pages stop at five, never go on a labelled sheet, and leave with the 
   expect(labelled.body.error).toBe("This kind of sheet fits on one page.");
 });
 
+// C18 helpers: a known sheet made by sending one entry, and a draft read as some other kind.
+const kindKnown = async (name: string) => {
+  const def = { ...free, name };
+  const r = await read(newSheet(def, [cells({ bale: "1", w: "900" })]));
+  const c = await send(r.body.entry.id, plain(r.body.entry.rows));
+  return { def, id: c.body.sheet.id as string };
+};
+const setKind = (id: string, sheet: string) => call("POST", `/api/entries/${id}/kind`, { sheet });
+
+test("C18. a photo read as a new kind, then set to a known sheet, takes that sheet's columns", async () => {
+  const known = await kindKnown("Kind C18 known");
+  const other = { ...free, name: "Kind C18 other", columns: [{ key: "item", label: "Item", type: "text" }, { key: "qty", label: "Qty", type: "number" }] };
+  const draft = await read(newSheet(other, [cells({ item: "Shoes", qty: "5" })]));
+  expect(draft.body.isNew).toBe(true);
+  answer = newSheet(null, [cells({ bale: "7", w: "1234" })], { match: known.id });
+  const r = await setKind(draft.body.entry.id, known.id);
+  expect(r.status).toBe(200);
+  expect(r.body.isNew).toBe(false);
+  expect(r.body.sheet.id).toBe(known.id);
+  expect(plain(r.body.entry.rows)).toEqual([{ bale: "7", w: "1234" }]);
+  expect(Object.keys(r.body.entry.rows[0])).toEqual(["bale", "w"]);
+  for (const k of ["entry", "sheet", "isNew", "duplicates", "skippedRows", "writtenTotal", "sheetLocation", "dateWhy"]) expect(r.body).toHaveProperty(k);
+  const g = await call("GET", "/api/entries/" + draft.body.entry.id);
+  expect(g.body.sheet.id).toBe(known.id);
+});
+
+test("C18. a photo read as a known sheet, then set to new, becomes the new sheet the AI describes", async () => {
+  const known = await kindKnown("Kind C18 known two");
+  const draft = await read({ ...newSheet(null, [cells({ bale: "2", w: "5" })]), match: known.id });
+  expect(draft.body.isNew).toBe(false);
+  const fresh = { ...free, name: "Kind C18 fresh", columns: [{ key: "item", label: "Item", type: "text" }, { key: "qty", label: "Qty", type: "number" }] };
+  answer = newSheet(fresh, [cells({ item: "Hats", qty: "9" })]);
+  const r = await setKind(draft.body.entry.id, "new");
+  expect(r.status).toBe(200);
+  expect(r.body.isNew).toBe(true);
+  expect(r.body.sheet.id).toBe(null);
+  expect(r.body.sheet.name).toBe("Kind C18 fresh");
+  expect(plain(r.body.entry.rows)).toEqual([{ item: "Hats", qty: "9" }]);
+});
+
+test("C18. sending after a kind change saves into the chosen sheet", async () => {
+  const known = await kindKnown("Kind C18 known three");
+  const draft = await read(newSheet({ ...free, name: "Kind C18 stray" }, [cells({ bale: "3", w: "3" })]));
+  answer = newSheet(null, [cells({ bale: "8", w: "800" })], { match: known.id });
+  const r = await setKind(draft.body.entry.id, known.id);
+  expect(r.status).toBe(200);
+  const c = await send(draft.body.entry.id, plain(r.body.entry.rows), { date: "2026-12-02" });
+  expect(c.status).toBe(200);
+  expect(c.body.sheet.id).toBe(known.id);
+  const page = await call("GET", "/api/sheets/" + known.id);
+  expect(page.body.entries.map((e: any) => e.id)).toContain(draft.body.entry.id);
+});
+
+test("C18. a kind change refuses an unknown entry, an unknown sheet and a sent entry", async () => {
+  const known = await kindKnown("Kind C18 known four");
+  const draft = await read(newSheet({ ...free, name: "Kind C18 stray two" }, [cells({ bale: "4", w: "4" })]));
+  expect((await setKind("nothere", known.id)).status).toBe(404);
+  expect((await setKind(draft.body.entry.id, "no-such-sheet")).status).toBe(404);
+  const sent = await send(draft.body.entry.id, plain(draft.body.entry.rows));
+  expect(sent.status).toBe(200);
+  expect((await setKind(draft.body.entry.id, known.id)).status).toBe(409);
+});
+
 test("stop the fake AI", () => { fake.stop(true); });
 
 test("a reader that cannot be reached is not called slow", async () => {

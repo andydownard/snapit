@@ -153,6 +153,8 @@ h2{font-size:20px;line-height:28px;font-weight:600;color:var(--ink);margin:var(-
 .chg:focus-within{outline:3px solid var(--forest);outline-offset:2px}
 .dl .chg{max-width:100%}
 .ntc{display:grid;grid-template-columns:auto 1fr;gap:0 var(--space-2);background:#fff;border-radius:var(--r);padding:8px 12px;margin-top:8px;font-size:15px}
+.ntc.kind>svg{color:var(--forest)}
+.chip.chg{display:inline-flex;align-items:center;gap:4px}
 .ntc .acts2{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .newk{margin:8px 0 0;font-size:15px}
 .card{background:#fff;border-radius:var(--r);padding:4px 16px;margin-top:16px}
@@ -422,6 +424,7 @@ function mockApi(method,path,body){
   var delay=150,out;
   if(p==="/api/state")out=Q.get("show")==="empty"?{sheets:[],locations:M.locations,readsLeft:150,samples:[],readMs:null}:{sheets:M.sheets,locations:M.locations,readsLeft:180,samples:M.samples,readMs:6200};
   else if(p==="/api/read"){delay=1200;var rf=Q.get("readfail");if(rf&&!mockApi.failed){mockApi.failed=1;return setTimeout(function(){if(rf==="0"){var ne=new Error("No connection. Check your signal and try again.");ne.net=true;return rej(ne)}rej(mErr(+rf,{error:rf==="429"?"Too many reads from this phone. Wait a few minutes and try again.":rf==="422"?"We couldn't read this sheet. Retake the photo in good light.":"The reader is busy. Try again."}))},delay)}out=mockDraft(q.get("sample"))}
+  else if(/^\/api\/entries\/[^/]+\/kind$/.test(p)){delay=1400;out=mockDraft(body.sheet==="new"?"bale":"tally");out.entry.id=decodeURIComponent(p.split("/")[3]);if(body.sheet!=="new"){var ks=M.sheets.filter(function(x){return x.id===body.sheet})[0];if(ks&&ks.id!=="donor-tally"){var kd=mockDraft("friday");out=kd;out.sheet=JSON.parse(JSON.stringify(ks));out.isNew=false;out.entry.id=decodeURIComponent(p.split("/")[3])}}}
   else if(/^\/api\/entries\/[^/]+\/pages$/.test(p)){delay=1400;mockApi.pages=(mockApi.pages||2)+1;if(mockApi.pages>5)return setTimeout(function(){rej(mErr(400,{error:"That is the most pages one sheet can have."}))},delay);var bd=mockDraft("bale");bd.entry.pages=mockApi.pages;bd.entry.rows=mockBaleRows(0,10+(mockApi.pages-2)*4);out={entry:bd.entry,sheet:bd.sheet,added:4}}
   else if(/^\/api\/entries\/[^/]+$/.test(p)&&method==="GET"&&MDRAFT[decodeURIComponent(p.split("/")[3])]){var md=mockDraft(MDRAFT[decodeURIComponent(p.split("/")[3])]);out={entry:md.entry,sheet:md.sheet,read:{header:md.entry.header,rows:md.entry.rows}}}
   else if(/^\/api\/entries\/.+\/confirm$/.test(p)){var sh=S.draft.sheet;var mc=mainCol(sh),tot=null;if(mc){tot=0;body.rows.forEach(function(r){tot+=+r[mc]||0})}
@@ -582,7 +585,7 @@ function renderReview(id){
    var kept={};try{kept=JSON.parse(sessionStorage.getItem("snapit.read."+id))||{}}catch(x){}
    S.draft=prepDraft({entry:d.entry,sheet:d.sheet,isNew:d.sheet.id==null,duplicates:kept.duplicates||0,writtenTotal:kept.writtenTotal,sheetLocation:kept.sheetLocation,dateWhy:kept.dateWhy,skippedRows:kept.skippedRows},null);
    // A reload keeps the fixes the person already made on this phone.
-   try{var ed=JSON.parse(sessionStorage.getItem("snapit.edit."+id)),D=S.draft;if(ed&&ed.rows)["date","location","locOk","dateOk","totalOk","by","header","rows"].forEach(function(k){if(ed[k]!=null)D[k]=ed[k]})}catch(x){}
+   try{var ed=JSON.parse(sessionStorage.getItem("snapit.edit."+id)),D=S.draft;if(ed&&ed.rows)["date","location","locOk","dateOk","totalOk","kindOk","by","header","rows"].forEach(function(k){if(ed[k]!=null)D[k]=ed[k]})}catch(x){}
    if(route()[1]===id)renderReview(id);
   },function(){go("#/")});
   return;
@@ -619,7 +622,10 @@ function renderReview(id){
  '<div class="photo rph'+(R.zoom?" z":"")+'"><div class="psc" id="ph">'+R.photos.map(function(u,i){return '<img alt="Photo of the sheet'+(R.photos.length>1?", page "+(i+1):"")+'" src="'+esc(u)+'">'}).join("")+'</div><button class="zoom" data-a="zoom" aria-label="'+(R.zoom?"Zoom out":"Zoom in on the photo")+'">'+(R.zoom?"Done":I.zoom+"Zoom")+'</button></div>'+
  '<main class="wrap rv">';
  h+='<div class="dl"><label class="tbtn chg num">'+I.cal+'<span>'+fmtDate(R.date,true)+'</span>'+I.dn+'<input type="date" data-a="date" value="'+esc(R.date)+'" aria-label="Date '+fmtDate(R.date,true)+'. Change"></label>'+locSelect(R.location,"")+'</div>';
- if(R.isNew)h+='<p class="newk muted">New kind of sheet. Snap It will remember it.</p>';
+ if(!R.kindOk){var others=((S.state&&S.state.sheets)||[]).filter(function(x){return x.id!==sh.id});
+  h+='<div class="ntc kind" data-f="1">'+I.doc+'<span>'+(R.kinding?esc("Reading it again as "+R.kinding+"…"):R.isNew?'Snap It thinks this is a <b>new kind of sheet</b>. It will save it as <b>'+esc(sh.name)+'</b>.':'Snap It thinks this is a <b>'+esc(sh.name)+'</b>.')+'</span>'+
+  (R.kinding?'':'<div class="acts2"><button type="button" class="chip" data-a="kindok">'+I.check+'That is right</button>'+(R.pages>1?'':'<label class="chip chg">Pick another'+I.dn+'<select data-a="kindsel" aria-label="Pick another kind of sheet"><option value="" selected disabled>Pick another</option>'+
+   others.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join("")+(R.isNew?'':'<option value="new">A new kind of sheet</option>')+'</select></label>')+'</div>')+'</div>'}
  if(R.dup>0&&R.date===R.entry.date&&R.location===R.entry.location)h+='<p class="dup">'+I.warn+'<span>'+esc(R.entry.location)+' already sent a '+esc(sh.name)+' for '+fmtDate(R.entry.date)+'. If you send this, both will count.</span></p>';
  if(R.sheetLoc&&!R.locOk)h+='<div class="ntc" data-f="1">'+I.warn+'<span>The sheet says '+esc(R.sheetLoc)+'. You picked '+esc(R.entry.location)+'.</span><div class="acts2"><button type="button" class="chip" data-a="locuse">Use '+esc(R.sheetLoc)+'</button><button type="button" class="chip" data-a="lockeep">Keep '+esc(R.entry.location)+'</button></div></div>';
  if(dateNeeds(R))h+='<div class="ntc" data-f="1">'+I.warn+'<span>'+(R.entry.dateOnSheet?esc(R.dateWhy):"No date on the sheet, so this is today.")+'</span><div class="acts2"><button type="button" class="chip" data-a="dateok">'+I.check+'Date is right</button></div></div>';
@@ -659,6 +665,7 @@ function renderReview(id){
     api("DELETE","/api/entries/"+encodeURIComponent(R.entry.id)).catch(function(){});forget(R.entry.id);S.draft=null;go("#/");if(/^blob:/.test(R.photos[0]))pickPhoto()},true);
   else if(b.dataset.a==="zoom"){if(R.zoom)zoomOut();else zoomIn(.5,ph.scrollHeight?(ph.scrollTop+ph.clientHeight/2)/ph.scrollHeight:.5)}
   else if(b.dataset.a==="dateok"){R.dateOk=true;rerender()}
+  else if(b.dataset.a==="kindok"){R.kindOk=true;rerender()}
   else if(b.dataset.a==="totalok"){R.totalOk=true;updateBar()}
   else if(b.dataset.a==="locuse"){R.location=R.sheetLoc;R.locOk=true;rerender()}
   else if(b.dataset.a==="lockeep"){R.locOk=true;rerender()}
@@ -678,7 +685,7 @@ function renderReview(id){
   if(t.dataset.a==="date")return;
   var p=t.dataset.p;if(!p)return;var x=get(p);
   x.v=t.type==="checkbox"?(t.checked?"yes":""):t.value.trim();x.seen=true;refreshCell(p,true)};
- app.onchange=function(e){var t=e.target;if(t.dataset.a==="locsel")return pickLoc(t,R.location,function(n){R.location=n;R.locOk=true;rerender()});if(t.dataset.a==="date"){if(t.value){R.date=t.value;R.dateOk=true;rerender()}return}app.oninput(e)};
+ app.onchange=function(e){var t=e.target;if(t.dataset.a==="kindsel")return setKind(t.value,t.options[t.selectedIndex].text);if(t.dataset.a==="locsel")return pickLoc(t,R.location,function(n){R.location=n;R.locOk=true;rerender()});if(t.dataset.a==="date"){if(t.value){R.date=t.value;R.dateOk=true;rerender()}return}app.oninput(e)};
  // photo: zoom in place and drag with a mouse
  function zoomIn(fx,fy){R.zoom=true;ph.parentNode.classList.add("z");setZoomBtn();
   ph.scrollLeft=fx*ph.scrollWidth-ph.clientWidth/2;ph.scrollTop=fy*ph.scrollHeight-ph.clientHeight/2}
@@ -701,6 +708,16 @@ function renderReview(id){
   if(nn){var t2=document.createElement("div");t2.innerHTML=a[0]==="h"?note(p,bits(p,x,"")).replace('class="note"','class="note" style="padding:8px 0 0"'):rowNote(+a[1]);nn.replaceWith(t2.firstChild)}
   updateBar();
  }
+ // Reads the photo again as the kind of sheet the person picked. Their date, location and name carry over.
+ function setKind(want,label){
+  R.kinding=label;rerender();
+  api("POST","/api/entries/"+encodeURIComponent(R.entry.id)+"/kind",{sheet:want}).then(function(d){
+   try{sessionStorage.setItem("snapit.read."+d.entry.id,JSON.stringify({duplicates:d.duplicates,writtenTotal:d.writtenTotal,sheetLocation:d.sheetLocation,dateWhy:d.dateWhy,skippedRows:d.skippedRows}));sessionStorage.removeItem("snapit.edit."+d.entry.id)}catch(x){}
+   var N=prepDraft(d,/^blob:/.test(R.photos[0])?R.photos[0]:null);
+   ["date","location","dateOk","locOk","by"].forEach(function(k){N[k]=R[k]});N.kindOk=true;
+   if(S.draft===R){S.draft=N;if(route()[1]===id)rerender()}
+  },function(er){R.kinding=null;if(S.draft===R&&route()[1]===id)rerender();toast(er.message)});
+ }
  function addPage(){
   if(MOCK)return sendPage(null);
   var f=document.createElement("input");f.type="file";f.accept="image/*";f.setAttribute("capture","environment");
@@ -721,11 +738,11 @@ function renderReview(id){
 }
 function dateNeeds(R){return !R.dateOk&&(!R.entry.dateOnSheet||!!R.dateWhy)}
 function liveTotal(R){var mc=mainCol(R.sheet);if(!mc)return null;var t=0;R.rows.forEach(function(r){t+=parseFloat(String(r[mc]&&r[mc].v||"").replace(/,/g,""))||0});return Math.round(t*100)/100}
-function keep(R){try{sessionStorage.setItem("snapit.edit."+R.entry.id,JSON.stringify({date:R.date,location:R.location,locOk:R.locOk,dateOk:R.dateOk,totalOk:R.totalOk,by:R.by,header:R.header,rows:R.rows}))}catch(x){}}
+function keep(R){try{sessionStorage.setItem("snapit.edit."+R.entry.id,JSON.stringify({date:R.date,location:R.location,locOk:R.locOk,dateOk:R.dateOk,totalOk:R.totalOk,kindOk:R.kindOk,by:R.by,header:R.header,rows:R.rows}))}catch(x){}}
 function forget(id){try{sessionStorage.removeItem("snapit.edit."+id);sessionStorage.removeItem("snapit.read."+id)}catch(x){}}
 function unreadMain(R){var mc=mainCol(R.sheet),n=0;if(mc)R.rows.forEach(function(r){if(r[mc]&&stateOf(r[mc])==="unres")n++});return n}
 function totalOff(R){var t=liveTotal(R);return R.written!=null&&t!=null&&!unreadMain(R)&&Math.abs(R.written-t)>=0.005&&!R.totalOk}
-function left(R){var n=0;allCells(R).forEach(function(x){var st=stateOf(x);if(st==="unres"||st==="check")n++});return n+(R.by?0:1)+(dateNeeds(R)?1:0)+(R.sheetLoc&&!R.locOk?1:0)+(totalOff(R)?1:0)}
+function left(R){var n=0;allCells(R).forEach(function(x){var st=stateOf(x);if(st==="unres"||st==="check")n++});return n+(R.kindOk?0:1)+(R.by?0:1)+(dateNeeds(R)?1:0)+(R.sheetLoc&&!R.locOk?1:0)+(totalOff(R)?1:0)}
 function nextFlag(){
  var R=S.draft;if(R.zoom&&R.zoomOut)R.zoomOut();
  var el=app.querySelector("[data-f]");
