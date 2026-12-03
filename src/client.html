@@ -462,7 +462,7 @@ function startRead(file,sample){
   var timer=setTimeout(function(){var s=document.getElementById("slow");if(s)s.textContent="Still reading. Big sheets take a little longer."},Math.max(15000,(ms||0)*2));
   var q="/api/read?location="+encodeURIComponent(loc()||"");
   var p=sample?api("POST",q+"&sample="+encodeURIComponent(sample),null):(blob?Promise.resolve(blob):shrink(file).then(function(b){blob=b;return b})).then(function(b){return api("POST",q,b,"image/jpeg")});
-  p.then(function(d){clearTimeout(timer);S.draft=prepDraft(d,file?src:null);history.replaceState(null,"","#/review/"+encodeURIComponent(d.entry.id));render()},function(e){clearTimeout(timer);
+  p.then(function(d){clearTimeout(timer);try{sessionStorage.setItem("snapit.read."+d.entry.id,JSON.stringify({duplicates:d.duplicates,writtenTotal:d.writtenTotal,sheetLocation:d.sheetLocation,dateWhy:d.dateWhy,skippedRows:d.skippedRows}))}catch(x){}S.draft=prepDraft(d,file?src:null);history.replaceState(null,"","#/review/"+encodeURIComponent(d.entry.id));render()},function(e){clearTimeout(timer);
    var again=!!(e.net||e.status===429||e.status>=500);
    if(e.net)e.message="No connection. Check your signal and try again.";
    app.innerHTML=shell('<div class="msg" role="alert"><p style="font-weight:600;margin:0 0 24px">'+esc(e.message)+'</p><button class="btn" id="rt">'+(again?"Try again":"Retake")+'</button>'+(again?'<p style="margin:8px 0 0"><button class="link" id="cx">Cancel</button></p>':'')+'</div>');
@@ -497,7 +497,8 @@ function renderReview(id){
   app.onclick=null;app.innerHTML='<div class="reading"><div class="spin" aria-hidden="true"></div></div>';
   api("GET","/api/entries/"+encodeURIComponent(id)).then(function(d){
    if(!d||!d.entry||d.entry.status!=="draft")return go("#/");
-   S.draft=prepDraft({entry:d.entry,sheet:d.sheet,isNew:d.sheet.id==null,duplicates:0},null);
+   var kept={};try{kept=JSON.parse(sessionStorage.getItem("snapit.read."+id))||{}}catch(x){}
+   S.draft=prepDraft({entry:d.entry,sheet:d.sheet,isNew:d.sheet.id==null,duplicates:kept.duplicates||0,writtenTotal:kept.writtenTotal,sheetLocation:kept.sheetLocation,dateWhy:kept.dateWhy,skippedRows:kept.skippedRows},null);
    if(route()[1]===id)renderReview(id);
   },function(){go("#/")});
   return;
@@ -787,7 +788,9 @@ function pairRows(sh,rows,rd){
  var used=rd.map(function(){return false}),out=rows.map(function(){return null}),rest=[];
  rows.forEach(function(r,i){var k=key(r);for(var j=0;j<rd.length;j++)if(!used[j]&&key(rd[j])===k){used[j]=true;out[i]=rd[j];return}});
  rd.forEach(function(r,j){if(!used[j])rest.push(r)});
- rows.forEach(function(r,i){if(!out[i]&&rest.length)out[i]=rest.shift()});
+ // A changed row keeps at least one value of the row it came from, as the server counts it. One that shares nothing was added.
+ function kept(a,b){return keys.some(function(k){var x=a&&a[k],y=b&&b[k];return x&&y&&x.v!=null&&x.v!==""&&String(x.v)===String(y.v)})}
+ rows.forEach(function(r,i){if(out[i])return;for(var j=0;j<rest.length;j++)if(kept(rest[j],r)){out[i]=rest.splice(j,1)[0];return}});
  return out;
 }
 function shownV(col,v){if(col.type==="check")return v?"Yes":"";return v==null?"":String(v)}
