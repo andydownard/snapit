@@ -170,7 +170,26 @@ tbody tr:hover{background:#F7F6F3}
 .ephoto{height:40vh;margin-top:8px;border-radius:var(--r);overflow:hidden;position:relative;top:0}
 .kv{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid #ECE9E4}
 .kv:first-child{border-top:0}
+.note{display:block;font-size:13px;color:var(--muted);line-height:1.3;font-weight:400;padding-bottom:4px;white-space:normal}
+.ev{text-align:right}
+.ev .changed,td .changed{display:inline-block}
+.pages{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.pages .ephoto{flex:0 0 88%;scroll-snap-align:start}
+.rmd{font-weight:600;margin:16px 0 0}
+.rmh{font-size:20px;margin:0 0 8px}
+.rme{margin:8px 0 0}.rme:empty{display:none}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* charts */
+h2.first{margin-top:16px}
+.glance svg{display:block;max-width:100%;height:auto;overflow:visible;margin-top:8px}
+.glance text{font-size:13px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.glance .gn{fill:var(--ink)}
+.glance .gv{fill:var(--forest);font-weight:600}
+.glance .gl{fill:none;stroke:var(--forest);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.glance .gd{fill:var(--forest)}
+.ct{font-size:15px;font-weight:600;margin:28px 0 0}
+.ct:first-child{margin-top:8px}
+.cs{font-size:15px;color:var(--muted);margin:0}
 </style>
 </head>
 <body>
@@ -243,20 +262,47 @@ function mockDraft(kind){
  var rows2=HOURS.map(function(h,i){return{hour:c(h),donors:i===5?c(null,false):c(String(d[i]),!(i===3||i===9))}});
  return{entry:{id:"mock",sheetId:"donor-tally",status:"draft",location:"Marion",date:"2026-12-01",dateOnSheet:true,header:{counted:c("Dana")},rows:rows2,total:125,changes:0,by:null,at:null,ms:6200},sheet:JSON.parse(JSON.stringify(M.sheets[0])),isNew:false,duplicates:1};
 }
-function mockEntries(sid){
+var MREM={};
+function mDay(ago){return new Date(Date.UTC(2026,11,1-ago)).toISOString().slice(0,10)}
+function mRnd(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+// Rich enough to judge the charts. Dates run back from Tue, Dec 1, 2026.
+function mockEntries(sid,withRemoved){
  var sh=M.sheets.filter(function(s){return s.id===sid})[0];if(!sh)return[];
- var tot=[133,171,148,205,126,162,189,140,157],n=sh.sent,out=[];
- var names=["Andy","Dana","Andy","Rosa","Dana","Andy","Rosa","Dana","Andy"],locs=["Marion","Marion","Galion","Marion","Bucyrus","Marion","Delaware","Marion","Galion"];
- for(var i=0;i<n;i++){
-  var dt=new Date(Date.UTC(2026,11,1-i*(sid==="donor-tally"?1:7)));var ds=dt.toISOString().slice(0,10);
-  var rows=[],t=tot[i%9];
-  if(sh.rowLabels){var left=t;rows=sh.rowLabels.map(function(l,j,a){var v=j===a.length-1?left:Math.round(t/a.length+((j*7)%5)-2);left-=v;var r={};sh.columns.forEach(function(col,k){r[col.key]=c(k===0?l:col.type==="time"?"17:30":String(v))});return r})}
-  else{for(var j=0;j<5;j++){rows.push({bale:c(String(4300+i*10+j)),weight:c(String(980+j*15)),type:c("Textile"),init:c("JR")})}t=null}
-  if(sid==="friday-count")t=rows.reduce(function(a,r){return a+(+r.racks.v)},0);
-  var h={};sh.fields.forEach(function(f){h[f.key]=c(f.key==="door"?"3":names[i])});
-  out.push({id:"e"+(i+1),sheetId:sid,status:"confirmed",location:locs[i],date:ds,dateOnSheet:true,header:h,rows:rows,total:t,changes:[2,0,1,0,0,3,0,1,0][i%9],by:names[i],at:ds+"T23:12:00Z",ms:6200});
+ var out=[],who=["Dana","Rosa","Andy","Kim"],r=mRnd(sid.length*97+7),n=0;
+ function add(loc,ago,header,rows,total,changes,pages,hr){var ds=mDay(ago),by=who[n%4];n++;
+  var h={};sh.fields.forEach(function(f){h[f.key]=c(header[f.key]!=null?header[f.key]:by)});
+  out.push({id:sid.slice(0,2)+"-"+n,sheetId:sid,status:"confirmed",location:loc,date:ds,dateOnSheet:true,header:h,rows:rows,total:total,changes:changes,by:by,at:ds+"T"+(hr||17)+":12:00Z",ms:6200,pages:pages||1,removedBy:null,removedAt:null})}
+ if(sid==="donor-tally"){
+  var W=[.3,.5,.8,1,1.35,1.2,1,.9,.85,.75,.6,.45,.3],sw=W.reduce(function(a,b){return a+b},0),F=[.85,.9,.95,.95,1,1.1,1.3];
+  var plan=[["Marion",165,[0,1,2,3,4,5,7,8,9,10,11,12,13]],["Galion",118,[0,2,3,5,6,8,10,12]],["Bucyrus",84,[1,3,6,9,13]],["Delaware",62,[0,4,7,11]]];
+  var fix={"Marion0":2,"Galion2":1,"Bucyrus3":3,"Marion9":1};
+  plan.forEach(function(p){p[2].forEach(function(ago){
+   (p[0]==="Marion"&&ago===4?[1,.35]:[1]).forEach(function(sc,si){
+    var f=F[new Date(mDay(ago)+"T00:00:00Z").getUTCDay()],t=0;
+    var rows=HOURS.map(function(hh,i){var v=Math.max(0,Math.round(p[1]*sc*f*W[i]/sw+(r()-0.5)*5));t+=v;return{hour:c(hh),donors:c(String(v))}});
+    add(p[0],ago,{},rows,t,si?0:(fix[p[0]+ago]||0),1,si?20:17)})})});
+ }else if(sid==="bale-log"){
+  var bp=[["Marion",[0,2,5,7,10,12]],["Galion",[1,6,11]],["Bucyrus",[4,9]],["Delaware",[3]]],bale=4300,T=["Textile","Textile","Shoes","Textile","Books"];
+  bp.forEach(function(p){p[1].forEach(function(ago){var k=4+Math.floor(r()*5),t=0,rows=[];
+   for(var j=0;j<k;j++){var w=940+2*Math.round(r()*85);t+=w;rows.push({bale:c(String(bale++)),weight:c(String(w)),type:c(T[j%5]),init:c(j%2?"MK":"JR")})}
+   var top=p[0]==="Marion"&&ago===0;add(p[0],ago,{door:"3",buyer:"Ohio Textile Co"},rows,t,top?5:0,top?2:1)})});
+ }else if(sid==="friday-count"){
+  [["Marion",4],["Galion",4],["Marion",11],["Bucyrus",11],["Delaware",11]].forEach(function(p,i){
+   var rows=sh.rowLabels.map(function(l,j){return{dept:c(l),racks:c(String(6+Math.round(r()*14))),bins:c(String(10+Math.round(r()*30))),time:c("17:"+(10+j*4))}});
+   add(p[0],p[1],{},rows,null,i===0?1:0,1)});
  }
- return out;
+ out.forEach(function(e){var x=MREM[e.id];if(x){e.status="removed";e.removedBy=x.by;e.removedAt=x.at}});
+ out.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:a.at<b.at?1:-1});
+ return withRemoved?out:out.filter(function(e){return e.status==="confirmed"});
+}
+// What the AI first read: the sent values with the fixes undone.
+function mockRead(e,sh){
+ var rd={header:JSON.parse(JSON.stringify(e.header)),rows:JSON.parse(JSON.stringify(e.rows))};
+ if(sh.id==="donor-tally"){var spots=[[5,null],[3,"less"],[8,""]];
+  for(var j=0;j<e.changes&&j<3;j++){var x=rd.rows[spots[j][0]].donors,w=+x.v;x.sure=false;x.v=spots[j][1]==="less"?String(w>=2?w-2:w+2):spots[j][1]}}
+ else if(sh.id==="bale-log"&&e.changes){rd.rows.pop();rd.rows[1].weight.v=String(+rd.rows[1].weight.v-18)}
+ else if(e.changes){rd.rows[0].racks.v=String(+rd.rows[0].racks.v+1)}
+ return rd;
 }
 function mockApi(method,path,body){
  return new Promise(function(res,rej){
@@ -267,8 +313,10 @@ function mockApi(method,path,body){
   else if(/^\/api\/entries\/.+\/confirm$/.test(p)){var sh=S.draft.sheet;var mc=mainCol(sh),tot=null;if(mc){tot=0;body.rows.forEach(function(r){tot+=+r[mc]||0})}
    var ex=sh.id&&M.sheets.filter(function(s){return s.id===sh.id})[0];if(ex){ex.sent++;ex.lastSent=new Date().toISOString()}else{sh=Object.assign({},sh,{id:"bale-new",name:body.name||sh.name,sent:1,lastSent:new Date().toISOString()});M.sheets.push(sh)}
    out={ok:true,entry:{total:tot,date:body.date,location:body.location},sheet:ex||sh}}
+  else if(/^\/api\/entries\/.+\/remove$/.test(p)){var rid=decodeURIComponent(p.split("/")[3]);if(!body||!String(body.by||"").trim())return setTimeout(function(){rej(Object.assign(new Error("Enter who is removing it."),{server:true}))},delay);MREM[rid]={by:String(body.by).trim(),at:new Date().toISOString()};out={ok:true}}
   else if(/^\/api\/entries\//.test(p)&&method==="DELETE")out={ok:true};
-  else if(/^\/api\/sheets\//.test(p)){var id=decodeURIComponent(p.split("/")[3]);out={sheet:M.sheets.filter(function(s){return s.id===id})[0],entries:mockEntries(id)};if(!out.sheet)return setTimeout(function(){rej(Object.assign(new Error("We couldn't find this sheet."),{server:true}))},delay)}
+  else if(method==="GET"&&/^\/api\/entries\/[^/]+$/.test(p)){var eid=decodeURIComponent(p.split("/")[3]),hit=null;M.sheets.forEach(function(s){mockEntries(s.id,true).forEach(function(x){if(x.id===eid)hit={entry:x,sheet:s}})});if(!hit)return setTimeout(function(){rej(Object.assign(new Error("We couldn't find this sheet."),{server:true}))},delay);out={entry:hit.entry,sheet:hit.sheet,read:mockRead(hit.entry,hit.sheet)}}
+  else if(/^\/api\/sheets\//.test(p)){var id=decodeURIComponent(p.split("/")[3]),ms=M.sheets.filter(function(s){return s.id===id})[0];if(!ms)return setTimeout(function(){rej(Object.assign(new Error("We couldn't find this sheet."),{server:true}))},delay);var me=mockEntries(id);out={sheet:Object.assign({},ms,{sent:me.length,lastSent:me.length?me[0].at:null}),entries:me}}
   else if(p==="/api/locations"){if(M.locations.indexOf(body.name)<0)M.locations.push(body.name);out={locations:M.locations.slice()}}
   setTimeout(function(){res(JSON.parse(JSON.stringify(out)))},delay);
  });
@@ -492,17 +540,100 @@ function confirmSheet(){
 /* ---------- data ---------- */
 function getSheet(id){return api("GET","/api/sheets/"+encodeURIComponent(id)).then(function(d){S.data[id]=d;return d})}
 function topbar(title,sub,back){return '<header class="bar"><button class="tbtn" data-a="back" aria-label="Back">'+I.back+'</button><div style="flex:1;min-width:0;text-align:center"><h1 style="text-align:center">'+esc(title)+'</h1>'+(sub?'<p class="sub num">'+esc(sub)+'</p>':'')+'</div><div style="width:48px"></div></header>'}
+function dAdd(ds,n){var p=ds.split("-").map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]+n)).toISOString().slice(0,10)}
+function dShort(ds){var p=ds.split("-").map(Number);return MN[p[1]-1]+" "+p[2]}
+function r1(v){return v>=10?Math.round(v):Math.round(v*10)/10}
+var TWC=null;
+function tw(s,bold){if(!TWC)TWC=document.createElement("canvas").getContext("2d");TWC.font=(bold?"600 ":"")+"13px "+getComputedStyle(document.body).fontFamily;return TWC.measureText(String(s)).width}
+function fit(s,w){s=String(s);if(tw(s)<=w)return s;while(s.length>1&&tw(s+"…")>w)s=s.slice(0,-1);return s+"…"}
+function tx(x,y,s,c,a){return '<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'"'+(a?' text-anchor="'+a+'"':'')+(c?' class="'+c+'"':'')+'>'+esc(s)+'</text>'}
+function dot(x,y,r){return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r+'" class="gd"/>'}
+function svgOpen(W,H,label){return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">'}
+function hits(a,b){return a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]}
+// What the charts show: the 14 days ending on the newest sheet, per location.
+function glanceModel(sh,en){
+ var mc=mainCol(sh),m={label:mainLabel(sh)};
+ var end=en.reduce(function(a,x){return x.date&&x.date>a?x.date:a},"");if(!end)return null;
+ var days=[];for(var i=13;i>=0;i--)days.push(dAdd(end,-i));
+ var names=[];function addN(n){if(n&&names.indexOf(n)<0)names.push(n)}
+ ((S.state&&S.state.locations)||[]).forEach(addN);en.forEach(function(x){addN(x.location)});
+ var by={};names.forEach(function(n){by[n]={name:n,vals:days.map(function(){return null}),sent:days.map(function(){return 0}),sum:0,count:0}});
+ en.forEach(function(x){var i=days.indexOf(x.date);if(i<0)return;var L=by[x.location];L.sent[i]++;L.count++;if(mc&&x.total!=null){L.vals[i]=(L.vals[i]||0)+x.total;L.sum+=x.total}});
+ m.days=days;m.locs=names.map(function(n){return by[n]}).sort(function(a,b){return b.sum-a.sum||b.count-a.count||a.name.localeCompare(b.name)});
+ m.lines=null;
+ if(mc&&en.length>=2){m.lines=m.locs.filter(function(L){return L.vals.some(function(v){return v!=null})});if(!m.lines.length)m.lines=null}
+ m.usual=null;
+ if(mc&&sh.rowLabels&&sh.rowLabels.length&&en.length>=2){
+  var lab=sh.columns[0].key,sums=sh.rowLabels.map(function(){return 0});
+  en.forEach(function(x){(x.rows||[]).forEach(function(r,j){var k=sh.rowLabels.indexOf(r[lab]&&r[lab].v);if(k<0)k=j;if(k>=sums.length)return;var n=parseFloat(r[mc]&&r[mc].v);if(isFinite(n))sums[k]+=n})});
+  m.usual=sh.rowLabels.map(function(l,k){return{l:l,v:sums[k]/en.length}});
+ }
+ return m;
+}
+var GL=null;
+function drawGlance(){
+ var box=document.getElementById("glance");if(!box||!GL)return;
+ var m=GL,W=Math.floor(box.clientWidth),h="",n=m.days.length,first=m.days[0],last=m.days[n-1];
+ var nameW=0;m.locs.forEach(function(L){nameW=Math.max(nameW,tw(L.name))});nameW=Math.min(Math.ceil(nameW)+12,Math.round(W*0.34));
+ var mx=0;if(m.lines)m.lines.forEach(function(L){L.vals.forEach(function(v){if(v!=null&&v>mx)mx=v})});
+ var gut=m.lines?Math.ceil(tw(fmtNum(mx),true))+10:8,x0=nameW,x1=W-gut;
+ function X(i){return x0+i*(x1-x0)/(n-1)}
+ function axis(y){return tx(X(0)-4,y,dShort(first),"","start")+tx(x1+4,y,dShort(last),"","end")}
+ if(m.lines){
+  var top=17,ph=26,rh=top+ph+9,H=m.lines.length*rh+18,lead=m.lines[0];
+  var s=svgOpen(W,H,lead.name+" had the highest total, "+fmtNum(lead.sum)+" "+m.label.toLowerCase()+", over the 14 days to "+dShort(last)+".");
+  m.lines.forEach(function(L,k){
+   var y0=k*rh+top,yb=y0+ph;function Y(v){return yb-(mx?v/mx:0)*ph}
+   s+=tx(0,y0+ph/2+4.5,fit(L.name,nameW-12),"gn");
+   var d="",pen=false,lst=-1,pk=-1;
+   L.vals.forEach(function(v,i){if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);pen=true;lst=i;if(pk<0||v>=L.vals[pk])pk=i});
+   s+='<path d="'+d+'" class="gl"/>';
+   L.vals.forEach(function(v,i){if(v!=null&&(i===0||L.vals[i-1]==null)&&(i===n-1||L.vals[i+1]==null)&&i!==pk&&i!==lst)s+=dot(X(i),Y(v),2)});
+   var lv=fmtNum(L.vals[lst]),lx=X(lst)+5,ly=Y(L.vals[lst])+4.5,lb=[lx,ly-11,lx+tw(lv,true),ly+3];
+   s+=dot(X(lst),Y(L.vals[lst]),2)+tx(lx,ly,lv,"gv");
+   if(pk!==lst){var pv=fmtNum(L.vals[pk]),pw=tw(pv),px=X(pk),py=Y(L.vals[pk])-5,pl=Math.max(x0-4,Math.min(px-pw/2,x1-pw));
+    s+=dot(px,Y(L.vals[pk]),2.5);
+    if(!hits([pl-2,py-11,pl+pw+2,py+3],lb))s+=tx(pl,py,pv)}
+  });
+  h+='<p class="ct">'+esc(m.label)+' each day</p>'+s+axis(H-3)+'</svg>';
+ }
+ if(m.usual){
+  var u=m.usual,nu=u.length,slot=W/nu,bw=Math.max(2,Math.min(8,slot*0.35)),ut=18,bh=72,UH=ut+bh+20,umx=0,upk=0;
+  u.forEach(function(b,i){if(b.v>umx){umx=b.v;upk=i}});
+  var pkTxt=fmtNum(r1(u[upk].v)),sent="Highest at "+u[upk].l+", "+pkTxt+" on average.";
+  var us=svgOpen(W,UH,sent);
+  function C(i){return (i+0.5)*slot}
+  u.forEach(function(b,i){var bhh=umx?b.v/umx*bh:0;if(bhh>0)us+='<rect x="'+(C(i)-bw/2).toFixed(1)+'" y="'+(ut+bh-bhh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bhh.toFixed(1)+'" class="gd"/>'});
+  var pw2=tw(pkTxt,true);us+=tx(Math.max(0,Math.min(C(upk)-pw2/2,W-pw2)),ut-5,pkTxt,"gv");
+  var placed=[];
+  function place(i){var w=tw(u[i].l),l=Math.max(0,Math.min(C(i)-w/2,W-w)),b=[l-5,0,l+w+5,1];for(var j=0;j<placed.length;j++)if(hits(b,placed[j].b))return;placed.push({i:i,l:l,b:b})}
+  [upk,0,nu-1].forEach(place);for(var i=1;i<nu-1;i++)place(i);
+  placed.forEach(function(p){us+=tx(p.l,UH-4,u[p.i].l,"","start")});
+  h+='<p class="ct">A usual day</p><p class="cs">'+esc(sent)+'</p>'+us+'</svg>';
+ }
+ var gr=22,gt=20,GH=gt+m.locs.length*gr+16,parts=m.locs.map(function(L){var k=L.sent.filter(Boolean).length;return L.name+" "+(k===1?"on 1 day":"on "+k+" days")});
+ var gl=svgOpen(W,GH,"Sheets sent in the 14 days to "+dShort(last)+". "+parts.join(", ")+".");
+ m.days.forEach(function(ds,i){gl+=tx(X(i),12,DN[new Date(ds+"T00:00:00Z").getUTCDay()].charAt(0),"","middle")});
+ m.locs.forEach(function(L,k){var yc=gt+k*gr+gr/2;gl+=tx(0,yc+4.5,fit(L.name,nameW-12),"gn");L.sent.forEach(function(c,i){if(c)gl+=dot(X(i),yc,4)})});
+ h+='<p class="ct">'+(last>=dAdd(today(),-1)?'Sent in the last 14 days':'Sent from '+dShort(first)+' to '+dShort(last))+'</p>'+gl+axis(GH-3)+'</svg>';
+ box.innerHTML=h;
+}
+var glanceT=null;
+window.addEventListener("resize",function(){clearTimeout(glanceT);glanceT=setTimeout(drawGlance,100)});
 function renderData(id){
+ GL=null;
  app.innerHTML=topbar("","");app.onclick=function(e){if(e.target.closest('[data-a="back"]'))go("#/")};
  getSheet(id).then(function(d){
   var sh=d.sheet,en=d.entries||[],mc=mainCol(sh);
   var h=topbar(sh.name,"")+'<main class="wrap" style="padding-bottom:40px">';
-  h+='<div class="acts"><a class="btn" href="/data/'+encodeURIComponent(sh.id)+'.csv" download>Download CSV</a><p class="center" style="margin:0"><button class="link" data-a="copy">Copy live link for Power BI</button></p></div>';
+  if(en.length){GL=glanceModel(sh,en);h+='<h2 class="first">At a glance</h2><div class="glance" id="glance"></div>'}
   h+='<h2>Sent sheets</h2>';
-  if(en.length){h+='<table><thead><tr><th scope="col">Date</th><th scope="col">Location</th>'+(mc?'<th scope="col" class="r">'+esc(mainLabel(sh))+'</th>':'')+'<th scope="col" class="r">Fixed</th><th scope="col">By</th></tr></thead><tbody>'+
-   en.map(function(x){return '<tr tabindex="0" data-e="'+esc(x.id)+'"><td class="num">'+fmtDate(x.date)+'</td><td>'+esc(x.location)+'</td>'+(mc?'<td class="r num">'+(x.total==null?"":fmtNum(x.total))+'</td>':'')+'<td class="r num'+(x.changes?'':' muted')+'">'+(x.changes||0)+'</td><td>'+esc(x.by||"")+'</td></tr>'}).join("")+'</tbody></table>'}
+  if(en.length){h+='<table><thead><tr><th scope="col">Date</th><th scope="col">Location</th>'+(mc?'<th scope="col" class="r">'+esc(mainLabel(sh))+'</th>':'')+'<th scope="col" class="r">Fixed</th></tr></thead><tbody>'+
+   en.map(function(x){return '<tr tabindex="0" data-e="'+esc(x.id)+'"><td class="num">'+fmtDate(x.date)+'</td><td>'+esc(x.location)+'</td>'+(mc?'<td class="r num">'+(x.total==null?"":fmtNum(x.total))+'</td>':'')+'<td class="r num'+(x.changes?'':' muted')+'">'+(x.changes||0)+'</td></tr>'}).join("")+'</tbody></table>'}
   else h+='<div class="empty">Nothing sent yet.</div>';
+  h+='<div class="acts" style="margin-top:32px"><a class="btn" href="/data/'+encodeURIComponent(sh.id)+'.csv" download>Download CSV</a><p class="center" style="margin:0"><button class="link" data-a="copy">Copy live link for Power BI</button></p></div>';
   app.innerHTML=h+'</main>';
+  drawGlance();
   function open(tr){go("#/entry/"+encodeURIComponent(sh.id)+"/"+encodeURIComponent(tr.dataset.e))}
   app.onclick=function(e){if(e.target.closest('[data-a="back"]'))return go("#/");
    if(e.target.closest('[data-a="copy"]')){var u=new URL("/data/"+encodeURIComponent(sh.id)+".csv?inline=1",location.href).href;copy(u).then(function(){toast("Link copied. In Power BI or Excel choose Get data, From web.")})}
@@ -515,25 +646,67 @@ function copy(t){
  return Promise.resolve(fallback());
  function fallback(){var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove()}
 }
+// Pairs each sent row with the row the AI first read. Printed rows pair by place.
+// Free rows pair identical rows first, then the rest in order. null means added by hand.
+function pairRows(sh,rows,rd){
+ rd=rd||[];if(sh.rowLabels)return rows.map(function(r,i){return rd[i]||null});
+ var keys=sh.columns.map(function(c){return c.key});
+ function key(r){return keys.map(function(k){var c=r&&r[k];return c&&c.v!=null?String(c.v):"\u0000"}).join("\u0001")}
+ var used=rd.map(function(){return false}),out=rows.map(function(){return null}),rest=[];
+ rows.forEach(function(r,i){var k=key(r);for(var j=0;j<rd.length;j++)if(!used[j]&&key(rd[j])===k){used[j]=true;out[i]=rd[j];return}});
+ rd.forEach(function(r,j){if(!used[j])rest.push(r)});
+ rows.forEach(function(r,i){if(!out[i]&&rest.length)out[i]=rest.shift()});
+ return out;
+}
+function shownV(col,v){if(col.type==="check")return v?"Yes":"";return v==null?"":String(v)}
+function valHtml(col,cell,rcell){
+ var v=cell&&cell.v,s=shownV(col,v);
+ if(rcell===undefined||rcell===null)return esc(s);
+ var rv=rcell.v,same=rv==null?false:String(rv)===String(v==null?"":v);
+ if(same)return esc(s);
+ var note=rv==null?"AI could not read it":shownV(col,rv)===""?"AI read blank":"AI read "+shownV(col,rv);
+ return '<span class="changed">'+(s?esc(s):'<span class="muted">blank</span>')+'</span><span class="note">'+esc(note)+'</span>';
+}
+function pageUrl(id,n){return MOCK?MOCKPHOTO:"/api/photo/"+encodeURIComponent(id)+"?page="+n}
 function renderEntry(sid,eid){
+ app.innerHTML=topbar("","");
  app.onclick=function(e){if(e.target.closest('[data-a="back"]'))go("#/sheet/"+encodeURIComponent(sid))};
- var d=S.data[sid];(d?Promise.resolve(d):getSheet(sid)).then(function(d){
-  var sh=d.sheet,x=(d.entries||[]).filter(function(q){return q.id===eid})[0];
-  if(!x){app.innerHTML=topbar(sh.name,"")+'<main class="wrap"><p class="err">We couldn\'t find this entry.</p></main>';return}
-  var src=photoUrl(x.id),mc=mainCol(sh);
-  var h=topbar(sh.name,fmtDate(x.date)+", "+x.location)+'<main class="wrap" style="padding-bottom:40px"><button class="photo ephoto" data-a="zoom" aria-label="Open the photo full screen"><img alt="Photo of the sheet" src="'+esc(src)+'"><span class="zoom">Tap to zoom</span></button>';
-  if(sh.fields.length)h+='<div class="card">'+sh.fields.map(function(f){var v=x.header[f.key]&&x.header[f.key].v;return '<div class="kv"><span class="muted">'+esc(f.label)+'</span><span>'+esc(v||"")+'</span></div>'}).join("")+'</div>';
+ api("GET","/api/entries/"+encodeURIComponent(eid)).then(function(d){
+  var x=d.entry,sh=d.sheet,rd=d.read||null,mc=mainCol(sh),np=Math.max(1,x.pages||1),srcs=[];
+  for(var i=1;i<=np;i++)srcs.push(pageUrl(x.id,i));
+  var h=topbar(sh.name,fmtDate(x.date)+", "+x.location)+'<main class="wrap" style="padding-bottom:40px">';
+  if(x.status==="removed")h+='<p class="rmd">Removed by '+esc(x.removedBy||"someone")+' on '+fmtDate(isoLocalDate(x.removedAt)||"")+'.</p>';
+  h+='<div class="'+(np>1?'pages':'')+'">'+srcs.map(function(src,i){return '<button class="photo ephoto" data-pg="'+i+'" aria-label="Open page '+(i+1)+' full screen"><img alt="Photo of the sheet'+(np>1?', page '+(i+1):'')+'" src="'+esc(src)+'"><span class="zoom">'+(np>1?'Page '+(i+1)+' of '+np:'Tap to zoom')+'</span></button>'}).join("")+'</div>';
+  if(sh.fields.length)h+='<div class="card">'+sh.fields.map(function(f){return '<div class="kv"><span class="muted">'+esc(f.label)+'</span><span class="ev">'+valHtml(f,x.header[f.key],rd?(rd.header&&rd.header[f.key])||{v:null}:null)+'</span></div>'}).join("")+'</div>';
   var nums=function(col){return col.type==="number"||col.type==="tally"};
+  var pairs=rd?pairRows(sh,x.rows||[],rd.rows):null;
   h+='<div style="margin-top:16px;overflow-x:auto"><table><thead><tr>'+sh.columns.map(function(col){return '<th scope="col"'+(nums(col)?' class="r"':'')+'>'+esc(col.label)+'</th>'}).join("")+'</tr></thead><tbody>'+
-   x.rows.map(function(r){return '<tr style="cursor:default">'+sh.columns.map(function(col){var v=r[col.key]&&r[col.key].v;if(col.type==="check")v=v?"Yes":"";return '<td'+(nums(col)?' class="r num"':'')+'>'+esc(v||"")+'</td>'}).join("")+'</tr>'}).join("")+
+   (x.rows||[]).map(function(r,ri){var pr=pairs?pairs[ri]:undefined;return '<tr style="cursor:default">'+sh.columns.map(function(col,ci){
+    var lab=sh.rowLabels&&ci===0,inner;
+    if(pairs&&!pr)inner=esc(shownV(col,r[col.key]&&r[col.key].v))+(ci===0?'<span class="note">Added by hand</span>':'');
+    else inner=valHtml(col,r[col.key],lab||!pairs?null:(pr[col.key]||{v:null}));
+    return '<td'+(nums(col)?' class="r num"':'')+'>'+inner+'</td>'}).join("")+'</tr>'}).join("")+
    (mc&&x.total!=null?'<tr style="cursor:default"><td style="font-weight:600">Total</td>'+sh.columns.slice(1).map(function(col){return '<td class="r num" style="font-weight:600">'+(col.key===mc?fmtNum(x.total):"")+'</td>'}).join("")+'</tr>':'')+'</tbody></table></div>';
-  var line="Confirmed by "+(x.by||"someone")+" on "+fmtDate(isoLocalDate(x.at)||x.date)+(x.at?" at "+fmtTime(x.at):"")+".";
-  if(x.ms)line+=" AI read it in "+(x.ms/1000).toFixed(1)+" s.";
-  line+=" "+(x.changes?x.changes+(x.changes===1?" value":" values")+" fixed by hand.":"No values fixed by hand.");
-  h+='<p class="small muted" style="margin-top:16px">'+esc(line)+'</p></main>';
-  app.innerHTML=h;
-  app.onclick=function(e){if(e.target.closest('[data-a="back"]'))return go("#/sheet/"+encodeURIComponent(sid));if(e.target.closest('[data-a="zoom"]'))openViewer(src)};
- },function(e){app.innerHTML=topbar("Entry","")+'<main class="wrap"><p class="err">'+esc(e.message)+'</p></main>'});
+  if(x.status==="draft")h+='<p class="small muted" style="margin-top:16px">Not sent yet.</p>';
+  else{var line="Confirmed by "+(x.by||"someone")+" on "+fmtDate(isoLocalDate(x.at)||x.date)+(x.at?" at "+fmtTime(x.at):"")+".";
+   line+=" "+(x.changes?x.changes+(x.changes===1?" value":" values")+" fixed by hand.":"No values fixed by hand.");
+   h+='<p class="small muted" style="margin-top:16px">'+esc(line)+'</p>'}
+  if(x.status==="confirmed")h+='<p style="margin:24px 0 0"><button class="link muted" data-a="remove">Remove this sheet</button></p>';
+  app.innerHTML=h+'</main>';
+  app.onclick=function(e){if(e.target.closest('[data-a="back"]'))return go("#/sheet/"+encodeURIComponent(sid));
+   var pg=e.target.closest("[data-pg]");if(pg)return openViewer(srcs[+pg.dataset.pg]);
+   if(e.target.closest('[data-a="remove"]'))openRemove(x.id,sid)};
+ },function(e){app.innerHTML=topbar("Sheet","")+'<main class="wrap"><p class="err">'+esc(e.message)+'</p></main>'});
+}
+function openRemove(eid,sid){
+ openSheet('<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rmt" aria-describedby="rmx"><h3 id="rmt" class="rmh">Remove this sheet?</h3><p id="rmx" style="margin:0 0 16px">Its rows leave the data. The photo is kept.</p><form><label><span class="lbl">Your name</span><input class="in" name="by" autocomplete="name" value="'+esc(LS.get("cb.by")||"")+'"></label><p class="err small rme" id="rme" role="alert"></p><div class="acts"><button class="btn" type="submit">Remove</button><button class="btn2" type="button" data-a="cancel">Cancel</button></div></form></div>',
+ function(e){if(e.target.closest('[data-a="cancel"]'))closeOverlay()},true);
+ var f=overlay.querySelector("form"),er=overlay.querySelector("#rme");
+ f.addEventListener("submit",function(e){e.preventDefault();var by=f.by.value.trim(),b=f.querySelector('[type="submit"]');
+  if(!by){er.textContent="Enter who is removing it.";f.by.focus();return}
+  er.textContent="";b.disabled=true;b.textContent="Removing…";
+  api("POST","/api/entries/"+encodeURIComponent(eid)+"/remove",{by:by}).then(function(){LS.set("cb.by",by);closeOverlay();S.state=null;go("#/sheet/"+encodeURIComponent(sid));toast("Removed.")},
+   function(x){er.textContent=x.message;b.disabled=false;b.textContent="Remove"})});
 }
 
 render();
