@@ -18,6 +18,8 @@ const EXTRA_RULES = Bun.env.CLIPBOARD_EXTRA_RULES || ""; // more reading rules, 
 const SEED_OPEN = Bun.env.SEED_OPEN === "1"; // lets sample photos be uploaded. Off in normal running.
 const MAX_PHOTO = 4 * 1024 * 1024; // the page sends photos of about 1 MB
 const MAX_COLUMNS = 16; // wider sheets are refused, not cut
+const MAX_PAGES = 5; // photos in one long sheet
+const MAX_ROWS = 200; // rows in one sheet, across all its pages
 // On Railway an upload must also carry this deployment's id, which only project members can see.
 const sameDeploy = (req: Request) => !Bun.env.RAILWAY_DEPLOYMENT_ID || req.headers.get("x-deploy-id") === Bun.env.RAILWAY_DEPLOYMENT_ID;
 
@@ -45,6 +47,11 @@ db.run(`create table if not exists entries (
   date text, date_on_sheet integer not null, header text not null, rows text not null,
   ai text not null, proposed text, changes integer not null default 0,
   by text, at text, ms integer, model text, created_at text not null)`);
+// Columns added after the first release. Added in place when missing, never by rebuilding the table.
+const entryColumns = new Set((db.query("pragma table_info(entries)").all() as any[]).map((c) => c.name));
+if (!entryColumns.has("pages")) db.run("alter table entries add column pages integer not null default 1");
+if (!entryColumns.has("removed_by")) db.run("alter table entries add column removed_by text");
+if (!entryColumns.has("removed_at")) db.run("alter table entries add column removed_at text");
 db.run("create table if not exists kv (k text primary key, v text not null)");
 db.run("create table if not exists samples (id text primary key, name text not null)");
 
@@ -171,6 +178,7 @@ function entryOut(e: any, sheet: SheetDef | null) {
     id: e.id, sheetId: e.sheet_id, status: e.status, location: e.location, date: e.date,
     dateOnSheet: !!e.date_on_sheet, header: JSON.parse(e.header), rows,
     total: sheet ? totalOf(sheet, rows) : null, changes: e.changes, by: e.by, at: e.at, ms: e.ms,
+    pages: e.pages ?? 1, removedBy: e.removed_by ?? null, removedAt: e.removed_at ?? null,
   };
 }
 
@@ -251,7 +259,7 @@ class ReadError extends Error {
 
 type Tuning = { model: string; effort: string };
 
-async function askModel(bytes: Uint8Array, mediaType: string, known: Sheet[], tune: Tuning): Promise<any> {
+async function askModel(bytes: Uint8Array, mediaType: string, known: Sheet[], tune: Tuning, note = ""): Promise<any> {
   if (!KEY) throw new ReadError(503, "The reader is not set up yet. Add ANTHROPIC_API_KEY.");
   const knownText = known.length
     ? JSON.stringify(known.map((s) => ({ id: s.id, name: s.name, hint: s.hint, fields: s.fields, columns: s.columns, rowLabels: s.rowLabels })))
@@ -267,7 +275,7 @@ async function askModel(bytes: Uint8Array, mediaType: string, known: Sheet[], tu
       role: "user",
       content: [
         { type: "image", source: { type: "base64", media_type: mediaType, data: Buffer.from(bytes).toString("base64") } },
-        { type: "text", text: `Today is ${today()}.\nSheets this team already uses: ${knownText}\n\nRead the photo and call record_sheet.` },
+        { type: "text", text: `Today is ${today()}.\nSheets this team already uses: ${knownText}\n${note ? note + "\n" : ""}\nRead the photo and call record_sheet.` },
       ],
     }],
   };
@@ -402,8 +410,13 @@ async function sweepDrafts() {
   const cutoff = new Date(Date.now() - 86_400_000).toISOString();
   for (const e of db.query("select id from entries where status = 'draft' and created_at < ?").all(cutoff) as any[]) {
     db.run("delete from entries where id = ?", [e.id]);
-    await Bun.file(`${DIR}/photos/${e.id}.jpg`).delete().catch(() => {});
+    await deletePhotos(e.id);
   }
+}
+// Page 1 keeps the name it always had, so older photos still load. Page n is <id>.<n>.jpg.
+const photoPath = (id: string, page = 1) => `${DIR}/photos/${id}${page > 1 ? "." + page : ""}.jpg`;
+async function deletePhotos(id: string) {
+  for (let n = 1; n <= MAX_PAGES; n++) await Bun.file(photoPath(id, n)).delete().catch(() => {});
 }
 const readsLeft = () => Math.max(0, DAILY_READS - Number(kvGet("reads:" + today()) || 0));
 const locations = () => JSON.parse(kvGet("locations") || "[]") as string[];
@@ -457,6 +470,12 @@ export function rangeCheck(sheet: Sheet, location: string, rows: Row[]) {
   }
 }
 
+const rangeChecked = (sheet: Sheet | null, location: string, rows: Row[]) => {
+  const copy = structuredClone(rows);
+  if (sheet) rangeCheck(sheet, location, copy);
+  return copy;
+};
+
 // The usual time one read takes: the median of the last 20 reads.
 function readMs(): number | null {
   const ms = (db.query("select ms from entries where ms is not null order by created_at desc limit 20").all() as any[]).map((r) => r.ms).sort((a, b) => a - b);
@@ -466,26 +485,31 @@ function readMs(): number | null {
 }
 
 // ---------- routes ----------
+// The photo in a request: the body, or a built-in sample named by ?sample=.
+async function photoFrom(req: Request, url: URL): Promise<{ bytes: Uint8Array; mediaType: string } | Response> {
+  const sampleId = url.searchParams.get("sample");
+  if (sampleId) {
+    const file = Bun.file(`${DIR}/samples/${sampleId}.jpg`);
+    if (!isId(sampleId) || !(await file.exists())) return fail(404, "That sample is not here.");
+    return { bytes: new Uint8Array(await file.arrayBuffer()), mediaType: "image/jpeg" };
+  }
+  const mediaType = (req.headers.get("content-type") || "").split(";")[0].trim();
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mediaType)) return fail(415, "Send a photo (JPEG or PNG).");
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  if (bytes.length < 1000) return fail(400, "That photo is empty. Take it again.");
+  if (bytes.length > MAX_PHOTO) return fail(413, "That photo is too big. Take it again.");
+  return { bytes, mediaType };
+}
+
 async function read(req: Request, url: URL, ip: string): Promise<Response> {
   const location = text(url.searchParams.get("location"), 60);
   if (!location) return fail(400, "Choose where you are working first.");
   // Test settings. Only honoured while SEED_OPEN=1 and with this deployment's id.
   const testing = SEED_OPEN && !!req.headers.get("x-deploy-id") && sameDeploy(req);
   const tune = { model: (testing && url.searchParams.get("model")) || MODEL, effort: (testing && url.searchParams.get("effort")) || EFFORT };
-  const sampleId = url.searchParams.get("sample");
-  let bytes: Uint8Array;
-  let mediaType = (req.headers.get("content-type") || "").split(";")[0].trim();
-  if (sampleId) {
-    const file = Bun.file(`${DIR}/samples/${sampleId}.jpg`);
-    if (!isId(sampleId) || !(await file.exists())) return fail(404, "That sample is not here.");
-    bytes = new Uint8Array(await file.arrayBuffer());
-    mediaType = "image/jpeg";
-  } else {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(mediaType)) return fail(415, "Send a photo (JPEG or PNG).");
-    bytes = new Uint8Array(await req.arrayBuffer());
-    if (bytes.length < 1000) return fail(400, "That photo is empty. Take it again.");
-    if (bytes.length > MAX_PHOTO) return fail(413, "That photo is too big. Take it again.");
-  }
+  const photo = await photoFrom(req, url);
+  if (photo instanceof Response) return photo;
+  const { bytes, mediaType } = photo;
   await sweepDrafts();
   const blocked = testing ? null : allowRead(ip);
   if (blocked) return fail(429, blocked);
@@ -531,10 +555,9 @@ async function read(req: Request, url: URL, ip: string): Promise<Response> {
   const dateOnSheet = isDate(ai.date);
   const date = dateOnSheet ? ai.date : today();
   // The AI's read is kept as it came. Only the rows the person checks carry the range flags.
-  const checked = structuredClone(shaped.rows);
-  if (sheet) rangeCheck(sheet, location, checked);
+  const checked = rangeChecked(sheet, location, shaped.rows);
   const id = newId();
-  await Bun.write(`${DIR}/photos/${id}.jpg`, bytes);
+  await Bun.write(photoPath(id), bytes);
   const stored = JSON.stringify(checked);
   const header = JSON.stringify(shaped.header);
   db.run(
@@ -677,11 +700,68 @@ async function confirm(req: Request, id: string): Promise<Response> {
     ]);
     sheet = { ...sheet, id: sheetId, name };
   }
-  db.run("update entries set sheet_id = ?, status = 'confirmed', location = ?, date = ?, header = ?, rows = ?, changes = ?, by = ?, at = ?, proposed = null where id = ?", [
-    sheet.id, location, body.date, JSON.stringify(header), JSON.stringify(rows), changes, by, nowIso(), id,
+  // ai is saved again because joining a known sheet renames its keys. Its values never change.
+  db.run("update entries set sheet_id = ?, status = 'confirmed', location = ?, date = ?, header = ?, rows = ?, ai = ?, changes = ?, by = ?, at = ?, proposed = null where id = ? and status = 'draft'", [
+    sheet.id, location, body.date, JSON.stringify(header), JSON.stringify(rows), JSON.stringify(ai), changes, by, nowIso(), id,
   ]);
   const saved = db.query("select * from entries where id = ?").get(id);
   return json({ ok: true, entry: entryOut(saved, sheet), sheet: getSheet(sheet.id!) });
+}
+
+// One more photo of a long sheet. The AI is shown only this sheet, so the new rows use its columns.
+async function addPage(req: Request, url: URL, id: string, ip: string): Promise<Response> {
+  const e = db.query("select * from entries where id = ?").get(id) as any;
+  if (!e) return fail(404, "That sheet is not here. Take the photo again.");
+  if (e.status !== "draft") return fail(409, "A sent sheet can't take another page.");
+  const sheet = sheetForEntry(e);
+  if (!sheet) return fail(409, "This sheet can't be saved. Take the photo again.");
+  if (sheet.rowLabels) return fail(400, "This kind of sheet fits on one page.");
+  if ((e.pages ?? 1) >= MAX_PAGES) return fail(400, "That is the most pages one sheet can have.");
+  const photo = await photoFrom(req, url);
+  if (photo instanceof Response) return photo;
+  const blocked = allowRead(ip);
+  if (blocked) return fail(429, blocked);
+
+  const asKnown: Sheet = { ...sheet, id: sheet.id ?? "this-sheet" }; // a sheet not saved yet still needs an id to match
+  const note = `This photo is one more page of the sheet ${asKnown.id}. Use its columns, and return only the rows on this page.`;
+  let ai: any;
+  try {
+    ai = await askModel(photo.bytes, photo.mediaType, [asKnown], { model: MODEL, effort: EFFORT }, note);
+  } catch (err) {
+    if (err instanceof ReadError) return fail(err.status, err.message);
+    console.error("AI read error", err);
+    return fail(502, "The reader took too long. Try again.");
+  }
+  if (!ai.readable) return fail(422, "We couldn't read this sheet. Retake the photo in good light.");
+  if (ai.match !== asKnown.id) return fail(422, "That photo is a different sheet. Send it on its own.");
+  const shaped = shapeRead(sheet, ai);
+
+  // Read the draft again. It may have been sent, thrown away or given another page while the AI was reading.
+  const now = db.query("select * from entries where id = ?").get(id) as any;
+  if (!now || now.status !== "draft") return fail(409, "A sent sheet can't take another page.");
+  if (now.pages >= MAX_PAGES) return fail(400, "That is the most pages one sheet can have.");
+  const rows = (JSON.parse(now.rows) as Row[]).concat(rangeChecked(sheet, now.location, shaped.rows));
+  if (rows.length > MAX_ROWS) return fail(422, "This sheet has too many rows to read.");
+  // The stored AI read grows too, so the Fixed count compares the new rows with what the AI first read.
+  const first = JSON.parse(now.ai) as { header: Record<string, Cell>; rows: Row[] };
+  first.rows.push(...shaped.rows);
+  const page = now.pages + 1;
+  db.run("update entries set rows = ?, ai = ?, pages = ? where id = ?", [JSON.stringify(rows), JSON.stringify(first), page, id]);
+  await Bun.write(photoPath(id, page), photo.bytes);
+  const saved = db.query("select * from entries where id = ?").get(id);
+  return json({ entry: entryOut(saved, sheet), sheet, added: shaped.rows.length });
+}
+
+// Takes a sent sheet out of the data. Its photo and values stay, marked removed, so it can be traced.
+async function removeEntry(req: Request, id: string): Promise<Response> {
+  const body: any = await req.json().catch(() => null);
+  const e = db.query("select status from entries where id = ?").get(id) as any;
+  if (!e) return fail(404, "That sheet is not here.");
+  const by = text(body?.by, 60);
+  if (!by) return fail(400, "Enter who is removing it.");
+  if (e.status !== "confirmed") return fail(409, "Only a sent sheet can be removed.");
+  db.run("update entries set status = 'removed', removed_by = ?, removed_at = ? where id = ? and status = 'confirmed'", [by, nowIso(), id]);
+  return json({ ok: true });
 }
 
 // CSV headings, each one unique, so Power BI and Excel keep every column.
@@ -748,17 +828,28 @@ export async function handle(req: Request, ip: string): Promise<Response> {
   }
   if (m === "POST" && path === "/api/read") return read(req, url, ip);
   if (m === "GET" && (hit = path.match(/^\/api\/photo\/([a-z0-9]+)$/))) {
-    const file = Bun.file(`${DIR}/photos/${hit[1]}.jpg`);
+    const page = Number(url.searchParams.get("page") || 1);
+    if (!Number.isInteger(page) || page < 1 || page > MAX_PAGES) return fail(404, "That photo is not here.");
+    const file = Bun.file(photoPath(hit[1], page));
     if (!(await file.exists())) return fail(404, "That photo is not here.");
     return new Response(file, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" } });
   }
   if (m === "POST" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)\/confirm$/))) return confirm(req, hit[1]);
+  if (m === "POST" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)\/pages$/))) return addPage(req, url, hit[1], ip);
+  if (m === "POST" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)\/remove$/))) return removeEntry(req, hit[1]);
+  if (m === "GET" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)$/))) {
+    // Works for drafts too, so a reloaded page can pick one back up. read is what the AI first read.
+    const e = db.query("select * from entries where id = ?").get(hit[1]) as any;
+    if (!e) return fail(404, "That sheet is not here.");
+    const sheet = sheetForEntry(e);
+    return json({ entry: entryOut(e, sheet), sheet, read: JSON.parse(e.ai) });
+  }
   if (m === "DELETE" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)$/))) {
     const e = db.query("select status from entries where id = ?").get(hit[1]) as any;
     if (!e) return json({ ok: true });
     if (e.status !== "draft") return fail(409, "A sent sheet can't be removed.");
     db.run("delete from entries where id = ?", [hit[1]]);
-    await Bun.file(`${DIR}/photos/${hit[1]}.jpg`).delete().catch(() => {});
+    await deletePhotos(hit[1]);
     return json({ ok: true });
   }
   if (m === "GET" && (hit = path.match(/^\/api\/sheets\/([a-z0-9-]+)$/))) {

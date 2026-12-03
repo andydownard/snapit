@@ -159,6 +159,14 @@ test("A2. an added row, a changed cell and a removed row each count what they to
   expect((await send(r.body.entry.id, rows, { again: true })).body.entry.changes).toBe(7);
 });
 
+test("A2. an unchanged row is matched to itself before a changed row can take it", async () => {
+  const { countChanges } = await import("../src/server.ts");
+  const row = (bale: string, weight: string, type: string, init: string) => ({ bale: { v: bale, sure: true }, weight: { v: weight, sure: true }, type: { v: type, sure: true }, init: { v: init, sure: true } });
+  const ai = { header: {}, rows: [row("1", "10", "Mixed", "JR"), row("2", "20", "Shoes", "AB")] };
+  // Row 1 now shares more with row 2 than with itself. Row 2 is unchanged and must still match row 2.
+  expect(countChanges(bale, ai, {}, [row("1", "20", "Shoes", "AB"), row("2", "20", "Shoes", "AB")])).toBe(3);
+});
+
 test("A2. on a sheet with printed labels, swapping two values counts both, and the label never counts", async () => {
   const def = { name: "Hourly A2", hint: "", fields: [], rowLabels: ["8 AM", "9 AM"], columns: [{ key: "hour", label: "Hour", type: "text" }, { key: "n", label: "Donors", type: "tally" }] };
   const r = await read(newSheet(def, [cells({ hour: "8 AM", n: "4" }), cells({ hour: "9 AM", n: "11" })]));
@@ -294,3 +302,131 @@ test("B12. readMs is the median time of the last reads", async () => {
   const s = await call("GET", "/api/state");
   expect(typeof s.body.readMs).toBe("number");
 });
+
+// ---------- new routes ----------
+const free = { name: "Bales C", hint: "", fields: [], rowLabels: null, columns: [{ key: "bale", label: "Bale #", type: "text" }, { key: "w", label: "Weight", type: "number" }] };
+
+test("C13. GET /api/entries/<id> gives the entry, its sheet and what the AI first read", async () => {
+  const r = await read(newSheet(free, [cells({ bale: "1", w: "900" })]));
+  const g = await call("GET", "/api/entries/" + r.body.entry.id);
+  expect(g.status).toBe(200);
+  expect(g.body.sheet.id).toBe(null);
+  expect(g.body.entry).toMatchObject({ status: "draft", pages: 1, removedBy: null, removedAt: null });
+  expect(g.body.read.rows[0].w).toEqual({ v: "900", sure: true });
+  const c = await send(r.body.entry.id, [{ bale: "1", w: "950" }]);
+  const after = await call("GET", "/api/entries/" + r.body.entry.id);
+  expect(after.body.sheet.id).toBe(c.body.sheet.id);
+  expect(after.body.entry.rows[0].w.v).toBe("950");
+  expect(after.body.read.rows[0].w.v).toBe("900");
+  expect((await call("GET", "/api/entries/nothere")).status).toBe(404);
+});
+
+test("C14. a removed sheet leaves the CSV, the sheet page, the sent count and the duplicate check", async () => {
+  const def = { ...free, name: "Bales C14" };
+  const r = await read(newSheet(def, [cells({ bale: "1", w: "900" })]));
+  const c = await send(r.body.entry.id, plain(r.body.entry.rows));
+  const sid = c.body.sheet.id;
+  expect(c.body.sheet.sent).toBe(1);
+  expect((await call("POST", `/api/entries/${r.body.entry.id}/remove`, { by: " " })).status).toBe(400);
+  const draft = await read({ ...newSheet(def, [cells({ bale: "2", w: "1" })]), sheet: null, match: sid });
+  expect(draft.body.duplicates).toBe(1);
+  expect((await call("POST", `/api/entries/${draft.body.entry.id}/remove`, { by: "Ann" })).status).toBe(409);
+  const rm = await call("POST", `/api/entries/${r.body.entry.id}/remove`, { by: "Ann" });
+  expect(rm.status).toBe(200);
+  expect(rm.body).toEqual({ ok: true });
+  expect((await call("POST", `/api/entries/${r.body.entry.id}/remove`, { by: "Ann" })).status).toBe(409);
+  const g = await call("GET", "/api/entries/" + r.body.entry.id);
+  expect(g.body.entry.status).toBe("removed");
+  expect(g.body.entry.removedBy).toBe("Ann");
+  expect(typeof g.body.entry.removedAt).toBe("string");
+  const page = await call("GET", "/api/sheets/" + sid);
+  expect(page.body.entries.length).toBe(0);
+  expect(page.body.sheet.sent).toBe(0);
+  expect((await call("GET", `/data/${sid}.csv`)).text.trim().split("\r\n").length).toBe(1);
+  expect((await send(draft.body.entry.id, plain(draft.body.entry.rows))).status).toBe(200); // no duplicate now
+  expect((await read({ ...newSheet(def, [cells({ bale: "4", w: "4" })]), sheet: null, match: sid })).body.duplicates).toBe(1);
+});
+
+test("C14. the migration adds the new columns to an old database without rebuilding it", async () => {
+  const dir = "/tmp/clipboard-migrate-" + Date.now();
+  const { mkdirSync } = await import("node:fs");
+  const { Database } = await import("bun:sqlite");
+  mkdirSync(dir, { recursive: true });
+  const old = new Database(dir + "/clipboard.db");
+  old.run(`create table entries (id text primary key, sheet_id text, status text not null, location text not null,
+    date text, date_on_sheet integer not null, header text not null, rows text not null, ai text not null, proposed text,
+    changes integer not null default 0, by text, at text, ms integer, model text, created_at text not null)`);
+  old.run("insert into entries (id, status, location, date_on_sheet, header, rows, ai, created_at) values ('old1', 'confirmed', 'Marion', 1, '{}', '[]', '{}', 'x')");
+  old.close();
+  const run = Bun.spawnSync([process.execPath, "-e", `await import(${JSON.stringify(import.meta.dir + "/../src/server.ts")})`], { env: { ...process.env, DATA_DIR: dir } });
+  expect(run.exitCode).toBe(0);
+  const db = new Database(dir + "/clipboard.db");
+  const cols = (db.query("pragma table_info(entries)").all() as any[]).map((c) => c.name);
+  expect(cols).toContain("pages");
+  expect(cols).toContain("removed_by");
+  expect(cols).toContain("removed_at");
+  expect(db.query("select pages from entries where id = 'old1'").get()).toEqual({ pages: 1 });
+});
+
+test("C15. confirm asks before a second sheet of the same kind, place and date, then takes it with again", async () => {
+  const def = { ...free, name: "Inventory C15" };
+  const a = await read(newSheet(def, [cells({ bale: "1", w: "1" })]));
+  expect((await send(a.body.entry.id, plain(a.body.entry.rows))).status).toBe(200);
+  const b = await read(newSheet(def, [cells({ bale: "2", w: "2" })]));
+  const dup = await send(b.body.entry.id, plain(b.body.entry.rows));
+  expect(dup.status).toBe(409);
+  expect(dup.body).toEqual({ error: "Marion already sent an Inventory C15 for Tue, Dec 1.", duplicate: true });
+  expect((await send(b.body.entry.id, plain(b.body.entry.rows), { date: "2026-12-02" })).status).toBe(200); // another day is fine
+  const c = await read(newSheet(def, [cells({ bale: "3", w: "3" })]));
+  expect((await send(c.body.entry.id, plain(c.body.entry.rows), { again: true })).status).toBe(200);
+});
+
+test("C16. a second page adds its rows to the draft, and the Fixed count stays right", async () => {
+  const def = { ...free, name: "Long log C16" };
+  const r = await read(newSheet(def, [cells({ bale: "1", w: "10" }), cells({ bale: "2", w: "20" })]));
+  const id = r.body.entry.id;
+  answer = { readable: true, problem: null, match: "this-sheet", sheet: null, date: null, header: [], rows: [cells({ bale: "3", w: "30" })] };
+  const p = await call("POST", `/api/entries/${id}/pages`, photo);
+  expect(p.status).toBe(200);
+  expect(p.body.added).toBe(1);
+  expect(p.body.entry.pages).toBe(2);
+  expect(plain(p.body.entry.rows)).toEqual([{ bale: "1", w: "10" }, { bale: "2", w: "20" }, { bale: "3", w: "30" }]);
+  const ask = JSON.stringify(lastAsk.messages[0].content[1].text);
+  expect(ask).toContain("one more page of the sheet this-sheet");
+  expect(ask).toContain("Long log C16");
+  expect(ask).not.toContain("Bales C14"); // only this sheet is shown
+  expect((await call("GET", `/api/photo/${id}?page=2`)).status).toBe(200);
+  expect((await call("GET", `/api/photo/${id}?page=3`)).status).toBe(404);
+  expect((await call("GET", `/api/entries/${id}`)).body.read.rows.length).toBe(3);
+  answer = { ...answer, match: null, sheet: def };
+  const other = await call("POST", `/api/entries/${id}/pages`, photo);
+  expect(other.status).toBe(422);
+  expect(other.body.error).toBe("That photo is a different sheet. Send it on its own.");
+  const c = await send(id, plain(p.body.entry.rows));
+  expect(c.body.entry.changes).toBe(0);
+  expect(c.body.entry.pages).toBe(2);
+  answer = { ...answer, match: c.body.sheet.id, sheet: null };
+  expect((await call("POST", `/api/entries/${id}/pages`, photo)).body.error).toBe("A sent sheet can't take another page.");
+});
+
+test("C16. pages stop at five, never go on a labelled sheet, and leave with the draft", async () => {
+  const def = { ...free, name: "Long log C16b" };
+  const r = await read(newSheet(def, [cells({ bale: "1", w: "10" })]));
+  const id = r.body.entry.id;
+  answer = { readable: true, problem: null, match: "this-sheet", sheet: null, date: null, header: [], rows: [cells({ bale: "n", w: "1" })] };
+  for (let n = 2; n <= 5; n++) expect((await call("POST", `/api/entries/${id}/pages`, photo)).body.entry.pages).toBe(n);
+  const sixth = await call("POST", `/api/entries/${id}/pages`, photo);
+  expect(sixth.status).toBe(400);
+  expect(sixth.body.error).toBe("That is the most pages one sheet can have.");
+  const dir = process.env.DATA_DIR + "/photos/";
+  expect(await Bun.file(dir + id + ".5.jpg").exists()).toBe(true);
+  expect((await call("DELETE", `/api/entries/${id}`)).status).toBe(200);
+  for (const f of [id + ".jpg", id + ".2.jpg", id + ".5.jpg"]) expect(await Bun.file(dir + f).exists()).toBe(false);
+  const tally = { name: "Hourly C16", hint: "", fields: [], rowLabels: ["8 AM"], columns: [{ key: "hour", label: "Hour", type: "text" }, { key: "n", label: "Donors", type: "tally" }] };
+  const t = await read(newSheet(tally, [cells({ hour: "8 AM", n: "3" })]));
+  const labelled = await call("POST", `/api/entries/${t.body.entry.id}/pages`, photo);
+  expect(labelled.status).toBe(400);
+  expect(labelled.body.error).toBe("This kind of sheet fits on one page.");
+});
+
+test("stop the fake AI", () => { fake.stop(true); });
