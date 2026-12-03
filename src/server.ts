@@ -1,4 +1,4 @@
-// Clipboard. One file on Bun, no packages.
+// Snap It. One file on Bun, no packages.
 // A person photographs a paper sheet. AI reads it. The person confirms. The rows are ready as CSV.
 // Storage is one SQLite file plus a photos folder, both under DATA_DIR (a Railway volume).
 // The API is written down in docs/contract.md.
@@ -10,11 +10,11 @@ const CLIENT = await Bun.file(new URL("./client.html", import.meta.url)).text();
 
 const DIR = Bun.env.DATA_DIR || "./data";
 const KEY = (Bun.env.ANTHROPIC_API_KEY || "").trim();
-const MODEL = Bun.env.CLIPBOARD_MODEL || "claude-sonnet-5-5";
-const EFFORT = Bun.env.CLIPBOARD_EFFORT || "low"; // how hard the AI thinks. Higher is slower and costs more.
+const MODEL = Bun.env.SNAPIT_MODEL || "claude-opus-5-5";
+const EFFORT = Bun.env.SNAPIT_EFFORT || "low"; // how hard the AI thinks. Higher is slower and costs more.
 const DAILY_READS = Number(Bun.env.DAILY_READS || 150); // cap on AI reads per day, so the bill has a ceiling
-const TZ = Bun.env.CLIPBOARD_TZ || "America/New_York"; // "today" for the stores
-const EXTRA_RULES = Bun.env.CLIPBOARD_EXTRA_RULES || ""; // more reading rules, added to the prompt without a new deploy
+const TZ = Bun.env.SNAPIT_TZ || "America/New_York"; // "today" for the stores
+const EXTRA_RULES = Bun.env.SNAPIT_EXTRA_RULES || ""; // more reading rules, added to the prompt without a new deploy
 const SEED_OPEN = Bun.env.SEED_OPEN === "1"; // lets sample photos be uploaded. Off in normal running.
 const MAX_PHOTO = 4 * 1024 * 1024; // the page sends photos of about 1 MB
 const MAX_COLUMNS = 16; // wider sheets are refused, not cut
@@ -37,7 +37,7 @@ const COLUMN_TYPES = ["text", "number", "tally", "date", "time", "check"];
 // ---------- storage ----------
 mkdirSync(DIR + "/photos", { recursive: true });
 mkdirSync(DIR + "/samples", { recursive: true });
-const db = new Database(DIR + "/clipboard.db");
+const db = new Database(DIR + "/snapit.db");
 db.run("pragma journal_mode = wal");
 db.run(`create table if not exists sheets (
   id text primary key, name text not null, hint text not null, fields text not null,
@@ -188,8 +188,8 @@ const SYSTEM = `You read one photo of a paper sheet that a thrift store team fil
 Reading rules
 1. Never guess. If you cannot read a value, return null for it. If you can read it but are not certain, return your best reading and set sure to false.
 2. An empty box on the paper is "" (an empty string), not null and not "0". A written zero is "0".
-3. Tally columns: count the handwritten marks in the row. One mark is one count, whatever its style: slash, X, check, dot, tick or filled box. Four bars with a slash through them are 5. Two marks in one box are 2. One long stroke across several boxes is 1. A crossed out or scribbled out mark is 0. A row with no marks is "".
-   Count the marks themselves, twice. When the boxes are numbered, the number under the last marked box is only a cross-check. Set sure to false when the row has a gap, two marks in one box, a crossed out mark, a long stroke, marks past the last box, or a count that differs from the box number.
+3. Tally columns: count the handwritten marks in the row. One mark is one count, whatever its style: slash, X, check, dot, tick or filled box. Four bars with a slash through them are 5, and every tick of a tally group counts. Two marks in one box are 2. Overlapping strokes are separate marks when you can see separate strokes. One long stroke across several boxes is 1. A stroke that starts in one row and reaches into another belongs to the row where it starts. A crossed out or scribbled out mark is 0. A mark with a word that cancels it written on or beside it, such as "pass" or "void", is 0. A row with no marks is "", unless a 0 is written for that row. Then it is "0".
+   Count the marks themselves, twice. Never give the number under the last marked box as the count. It is only a cross-check. Never take a count from a total in the margin or from a running total. If the marks and a written number disagree, return the count of the marks and set sure to false. When a row is too dense to tell every mark apart, return your best count with sure false, never null. Set sure to false when the row has a gap, two marks in one box, a crossed out mark, a long stroke, marks past the last box, or a count that differs from the box number.
 4. Numbers: digits only, with a decimal point if one is written. No units and no commas.
 5. Dates are YYYY-MM-DD. Times are HH:MM in 24 hour time. When a time has no AM or PM, choose the one that fits a normal work day. Set sure to false when both would fit.
 6. Check boxes: "yes" when ticked, "" when not.
@@ -240,7 +240,7 @@ const TOOL = {
         items: {
           type: "object",
           properties: {
-            work: { type: "string", description: "For a row with a tally column, count out loud before the values, such as: boxes 1 to 14 marked, last marked box is 14. For any other row, an empty string." },
+            work: { type: "string", description: "For a row with a tally column, count out loud before the values. List the marks, such as: marks in boxes 1 to 5 and 7 to 9, box 6 empty, 8 marks. For any other row, an empty string." },
             cells: { type: "array", items: { type: "object", properties: { key: { type: "string" }, value: { type: ["string", "null"] }, sure: { type: "boolean" } }, required: ["key", "value", "sure"] } },
           },
           required: ["work", "cells"],
@@ -908,5 +908,5 @@ if (import.meta.main || Bun.env.RAILWAY_SERVICE_ID) {
       }
     },
   });
-  console.log(`Clipboard on port ${server.port}. Model ${MODEL}. Data in ${DIR}.`);
+  console.log(`Snap It on port ${server.port}. Model ${MODEL}. Data in ${DIR}.`);
 }

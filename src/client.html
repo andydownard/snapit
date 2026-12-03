@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
-<title>Clipboard</title>
+<title>Snap It</title>
 <link rel="icon" type="image/png" href="https://images.thriftly.com/thriftly-icon.png">
 <link rel="apple-touch-icon" href="https://images.thriftly.com/thriftly-icon.png">
 <style>
@@ -98,7 +98,7 @@ h2{font-size:20px;line-height:28px;font-weight:600;color:var(--ink);margin:var(-
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 /* review */
-.photo{position:sticky;top:56px;z-index:10;height:34vh;background:#1F2A24;display:block;width:100%;border:0;padding:0}
+.photo{position:sticky;top:56px;z-index:10;height:34vh;background:var(--ink);display:block;width:100%;border:0;padding:0}
 .psc{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
 .psc img{width:100%;height:auto;flex:none;margin:auto 0;display:block}
 .ephoto img{width:100%;height:100%;object-fit:contain;display:block}
@@ -121,11 +121,11 @@ h2{font-size:20px;line-height:28px;font-weight:600;color:var(--ink);margin:var(-
 .ntc .acts2{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .newk{margin:8px 0 0;font-size:15px}
 .card{background:#fff;border-radius:var(--r);padding:4px 16px;margin-top:16px}
-.fld{padding:12px 0;border-top:1px solid #ECE9E4}
+.fld{padding:12px 0;border-top:1px solid var(--hair)}
 .fld:first-child{border-top:0}
 .rv .in{border-color:var(--muted)}
 .rv .step,.rv .gr,.rv .fld,.rv .ntc{scroll-margin-top:calc(64px + 30vh)}
-.step{border-top:1px solid #ECE9E4}
+.step{border-top:1px solid var(--hair)}
 .step:first-child{border-top:0}
 .sl{display:flex;align-items:center;gap:8px;min-height:64px}
 .sl .lab{flex:1;min-width:0}
@@ -153,7 +153,7 @@ h2{font-size:20px;line-height:28px;font-weight:600;color:var(--ink);margin:var(-
 .gh,.gl{display:grid;grid-template-columns:var(--gc);gap:4px;align-items:center}
 .gh{font-size:13px;color:var(--muted);line-height:1.25;align-items:end;padding:8px 0 6px}
 .gl{min-height:52px}
-.gr{border-top:1px solid #ECE9E4}
+.gr{border-top:1px solid var(--hair)}
 .gh>:first-child,.gl>:first-child,.gr .note{position:sticky;left:0;z-index:1;background:#fff}
 .gl>:first-child{box-shadow:4px 0 0 #fff}
 .gl>.rl{align-self:stretch;line-height:52px}
@@ -180,25 +180,25 @@ h2{font-size:20px;line-height:28px;font-weight:600;color:var(--ink);margin:var(-
 .dlg p{margin:0 0 12px}
 .dlg .btn{margin-top:8px}.dlg .btn2{margin-top:8px}
 /* viewer */
-.viewer{position:fixed;inset:0;z-index:60;background:#1F2A24}
+.viewer{position:fixed;inset:0;z-index:60;background:var(--ink)}
 .viewer .sc{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
 .viewer img{width:250%;max-width:none;display:block}
 .viewer .x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;background:#fff;color:var(--ink);border:0;border-radius:999px;min-height:48px;padding:0 18px;font-weight:600}
 /* data */
-.sub{font-size:15px;color:var(--muted);margin:0}
+.sub{font-size:14px;line-height:20px;color:var(--muted);margin:0}
 .acts{display:grid;gap:12px;margin-top:16px}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--r);overflow:hidden;font-size:15px}
-th{font-weight:600;color:var(--muted);text-align:left;padding:12px 8px;font-size:13px;border-bottom:1px solid var(--line)}
-td{padding:0 8px;height:52px;border-top:1px solid #ECE9E4}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--r);overflow:hidden;font-size:14px}
+th{font-weight:600;color:var(--muted);text-align:left;padding:12px 8px;font-size:12px;border-bottom:1px solid var(--line)}
+td{padding:0 8px;height:52px;border-top:1px solid var(--hair)}
 th:first-child,td:first-child{padding-left:16px}
 th:last-child,td:last-child{padding-right:16px}
 td:first-child{white-space:nowrap}
 .r{text-align:right}
 tbody tr{cursor:pointer}
-tbody tr:hover{background:#F7F6F3}
+tbody tr:hover{background:var(--hover)}
 .toast{position:fixed;left:var(--space-4);right:var(--space-4);bottom:calc(var(--space-6) + var(--sb));max-width:480px;margin:0 auto;background:var(--ink);color:#fff;border-radius:var(--radius-card);padding:var(--space-3) var(--space-4);z-index:70;font-size:14px;line-height:20px;font-weight:600;box-shadow:var(--shadow-md)}
 .ephoto{height:40vh;margin-top:8px;border-radius:var(--r);overflow:hidden;position:relative;top:0}
-.kv{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid #ECE9E4}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--hair)}
 .kv:first-child{border-top:0}
 .note{display:block;font-size:13px;color:var(--muted);line-height:1.3;font-weight:400;padding-bottom:4px;white-space:normal}
 .ev{text-align:right}
@@ -249,7 +249,7 @@ var I={
  plus:'<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 3a1.25 1.25 0 0 1 1.25 1.25v4.5h4.5a1.25 1.25 0 1 1 0 2.5h-4.5v4.5a1.25 1.25 0 1 1-2.5 0v-4.5h-4.5a1.25 1.25 0 1 1 0-2.5h4.5v-4.5A1.25 1.25 0 0 1 10 3z"/></svg>'
 };
 var LOGO='<svg viewBox="0 0 54 18" fill="currentColor" role="img" aria-label="Thriftly"><path d="M44.13 5.01H46.44L48.45 10.8C48.56 11.16 48.58 11.48 48.58 11.82C48.58 11.94 48.6 12.11 48.79 12.11C48.97 12.11 48.99 11.96 48.99 11.82C48.99 11.5 49.02 11.16 49.14 10.8L51.06 5.01H53.38L49.57 15.02C48.96 16.62 48.11 17.25 46.54 17.25H44.91V15.34H45.66C46.95 15.34 47.2 15.34 47.44 14.65L47.63 14.1L44.13 5.01z"/><path d="M41.26 1.74H43.44V13.98H41.26V1.74z"/><path d="M39.76 6.91H37.32V11.01C37.32 11.99 37.33 12.08 38.25 12.08H39.76V13.98H37.79C35.99 13.98 35.14 13.39 35.14 11.23V6.91H33.51V5.01H35.14V2.56H37.32V5.01H39.76V6.91z"/><path d="M31.96 3.65C31.05 3.65 31.03 3.72 31.03 4.7V5.01H37.48V6.91H31.03V13.98H28.85V6.91H27.49V5.01H28.85V4.5C28.85 2.34 29.7 1.74 31.5 1.74H33.48V3.65H31.96z"/><path d="M19.69 6.93C19.79 6.95 19.88 6.81 19.89 6.76C20.44 5.52 20.93 4.87 23.12 4.87V7.08C20.59 6.91 19.86 7.81 19.86 10.09V13.98H17.68V5.01H19.86V5.5C19.86 5.89 19.76 6.23 19.6 6.54C19.54 6.69 19.49 6.89 19.69 6.93z"/><path d="M12.96 4.87C14.9 4.87 16.19 6.13 16.19 8.68V13.98H14.01V9.43C14.01 7.4 13.48 6.84 12.35 6.84C11.09 6.84 9.93 8.25 9.93 10.33V13.98H7.76V1.74H9.93V5.57C9.93 6.11 9.83 6.44 9.66 6.79C9.59 6.95 9.49 7.18 9.71 7.23C9.85 7.27 9.9 7.17 9.97 7.03C10.37 6.13 11.39 4.87 12.96 4.87z"/><path d="M6.26 6.91H3.81V11.01C3.81 11.99 3.83 12.08 4.74 12.08H6.26V13.98H4.28C2.48 13.98 1.63 13.39 1.63 11.23V6.91H0V5.01H1.63V2.56H3.81V5.01H6.26V6.91z"/><path fill-rule="evenodd" d="M23.81 0.53C23.37 0.86 23.14 1.45 23.14 2.3C23.14 3.23 24.23 4.69 24.92 5.52C25.2 5.86 25.71 5.86 25.99 5.51C26.67 4.7 27.74 3.25 27.74 2.3C27.74 1.45 27.52 0.86 27.07 0.53C26.62 0.18 26.08 0 25.46 0C24.81 0 24.26 0.18 23.81 0.53zM24.49 1.27C24.23 1.46 24.1 1.8 24.1 2.3C24.1 2.77 24.23 3.12 24.49 3.33C24.75 3.54 25.07 3.64 25.45 3.64C25.82 3.64 26.13 3.54 26.39 3.33C26.65 3.12 26.78 2.77 26.78 2.3C26.78 1.8 26.65 1.46 26.39 1.27C26.13 1.06 25.82 0.96 25.45 0.96C25.07 0.96 24.75 1.06 24.49 1.27z"/><path d="M24.35 13.98V6.15H26.53V13.98H24.35z"/></svg>';
-function brand(){return '<span class="brand">'+LOGO+'<span>Clipboard</span></span>'}
+function brand(){return '<span class="brand">'+LOGO+'<span>Snap It</span></span>'}
 function toast(msg){var t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove()},4000)}
 function mainCol(sh){if(sh.main!==undefined)return sh.main;var c=(sh.columns||[]).filter(function(c,i){return !(sh.rowLabels&&i===0)&&(c.type==="tally"||c.type==="number")&&!/(#|\bno\.?|\bnumber|\bid)\s*$/i.test(c.label)});return c.length===1?c[0].key:null}
 function mainLabel(sh){var k=mainCol(sh),l="";(sh.columns||[]).forEach(function(c){if(c.key===k)l=c.label});return l}
@@ -342,6 +342,7 @@ function mockRead(e,sh){
  else if(e.changes){rd.rows[0].racks.v=String(+rd.rows[0].racks.v+1)}
  return rd;
 }
+var MDRAFT={"mock":"tally","mock-bale":"bale","mock-friday":"friday"}; // drafts the check screen can reload
 function mockApi(method,path,body){
  return new Promise(function(res,rej){
   var p=path.split("?")[0],q=new URLSearchParams(path.split("?")[1]||"");
@@ -349,7 +350,7 @@ function mockApi(method,path,body){
   if(p==="/api/state")out={sheets:M.sheets,locations:M.locations,readsLeft:180,samples:M.samples,readMs:6200};
   else if(p==="/api/read"){delay=1200;var rf=Q.get("readfail");if(rf&&!mockApi.failed){mockApi.failed=1;return setTimeout(function(){if(rf==="0"){var ne=new Error("No connection. Check your signal and try again.");ne.net=true;return rej(ne)}rej(mErr(+rf,{error:rf==="429"?"Too many reads from this phone. Wait a few minutes and try again.":rf==="422"?"We couldn't read this sheet. Retake the photo in good light.":"The reader is busy. Try again."}))},delay)}out=mockDraft(q.get("sample"))}
   else if(/^\/api\/entries\/[^/]+\/pages$/.test(p)){delay=1400;mockApi.pages=(mockApi.pages||2)+1;if(mockApi.pages>5)return setTimeout(function(){rej(mErr(400,{error:"That is the most pages one sheet can have."}))},delay);var bd=mockDraft("bale");bd.entry.pages=mockApi.pages;bd.entry.rows=mockBaleRows(0,10+(mockApi.pages-2)*4);out={entry:bd.entry,sheet:bd.sheet,added:4}}
-  else if(/^\/api\/entries\/[^/]+$/.test(p)&&method==="GET"){var mk={"mock":"tally","mock-bale":"bale","mock-friday":"friday"}[decodeURIComponent(p.split("/")[3])];if(!mk)return setTimeout(function(){rej(mErr(404,{error:"We couldn't find this sheet."}))},delay);var md=mockDraft(mk);out={entry:md.entry,sheet:md.sheet,read:{header:md.entry.header,rows:md.entry.rows}}}
+  else if(/^\/api\/entries\/[^/]+$/.test(p)&&method==="GET"&&MDRAFT[decodeURIComponent(p.split("/")[3])]){var md=mockDraft(MDRAFT[decodeURIComponent(p.split("/")[3])]);out={entry:md.entry,sheet:md.sheet,read:{header:md.entry.header,rows:md.entry.rows}}}
   else if(/^\/api\/entries\/.+\/confirm$/.test(p)){var sh=S.draft.sheet;var mc=mainCol(sh),tot=null;if(mc){tot=0;body.rows.forEach(function(r){tot+=+r[mc]||0})}
    if(sh.id==="donor-tally"&&!body.again)return setTimeout(function(){rej(mErr(409,{error:body.location+" already sent a "+sh.name+" for "+fmtDate(body.date)+".",duplicate:true}))},delay);
    var ex=sh.id&&M.sheets.filter(function(s){return s.id===sh.id})[0];if(ex){ex.sent++;ex.lastSent=new Date().toISOString()}else{sh=Object.assign({},sh,{id:"new-"+M.sheets.length,sent:1,lastSent:new Date().toISOString()});M.sheets.push(sh)}
@@ -365,7 +366,7 @@ function mockApi(method,path,body){
 
 /* ---------- state ---------- */
 function loadState(){return api("GET","/api/state").then(function(s){S.state=s;return s})}
-function loc(){return LS.get("cb.location")||(MOCK&&Q.get("show")!=="locations"?"Marion":null)}
+function loc(){return LS.get("snapit.location")||(MOCK&&Q.get("show")!=="locations"?"Marion":null)}
 
 /* ---------- overlays ---------- */
 var overlay=null;
@@ -384,9 +385,9 @@ function openLocations(pick,picked){
   '</div><form class="addloc" data-f="add"><label><span class="lbl">Add a location</span><input class="in" name="n" autocomplete="off" required></label><button class="btn" type="submit">Add</button></form></div>',
  function(e){var b=e.target.closest("button");if(!b)return;
   if(b.dataset.a==="close")return closeOverlay();
-  if(b.dataset.loc){closeOverlay();if(pick)return pick(b.dataset.loc);LS.set("cb.location",b.dataset.loc);render()}});
+  if(b.dataset.loc){closeOverlay();if(pick)return pick(b.dataset.loc);LS.set("snapit.location",b.dataset.loc);render()}});
  overlay.querySelector("form").addEventListener("submit",function(e){e.preventDefault();var n=e.target.n.value.trim();if(!n)return;
-  api("POST","/api/locations",{name:n}).then(function(r){S.state.locations=r.locations;closeOverlay();if(pick)return pick(n);LS.set("cb.location",n);render()},function(er){toast(er.message)})});
+  api("POST","/api/locations",{name:n}).then(function(r){S.state.locations=r.locations;closeOverlay();if(pick)return pick(n);LS.set("snapit.location",n);render()},function(er){toast(er.message)})});
 }
 function openSamples(){
  openSheet('<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st"><div class="hd"><h3 id="st">Try a sample</h3><button class="tbtn" data-a="close">Close</button></div><div class="list">'+
@@ -428,7 +429,7 @@ function renderHome(){
  (st.samples&&st.samples.length?'<p class="center" style="margin:8px 0 0"><button class="link" data-a="samples">No sheet handy? Try a sample.</button></p>':'')+
  '<h2>Sheets</h2>'+
  (sheets.length?'<div class="list">'+sheets.map(function(s){return '<button class="row" data-sheet="'+esc(s.id)+'"><span class="t"><b>'+esc(s.name)+'</b><span class="small muted num">'+s.sent+' sent'+(s.lastSent?', last sent '+fmtDate(isoLocalDate(s.lastSent)):'')+'</span></span>'+I.chev+'</button>'}).join("")+'</div>'
-  :'<div class="empty">No sheets yet. Take a photo of any paper sheet your team fills out. Clipboard learns it the first time.</div>')+
+  :'<div class="empty">No sheets yet. Take a photo of any paper sheet your team fills out. Snap It learns it the first time.</div>')+
  '<p class="foot">Demo workspace. Anyone with this link can see what is sent here. Do not send timesheets or anything with a full name.</p></main>';
  app.onclick=function(e){var t=e.target.closest("button");if(!t)return;
   if(t.dataset.a==="loc")openLocations();
@@ -455,7 +456,7 @@ function startRead(file,sample){
  history.pushState(null,"","#/reading");
  app.onclick=null;
  var ms=S.state&&S.state.readMs,usual=ms==null?"":"About "+Math.max(5,Math.round(ms/5000)*5)+" seconds.";
- var shell=function(inner){return '<header class="bar"><span class="brand">Clipboard</span></header><main class="reading">'+(src?'<img alt="" src="'+esc(src)+'">':'')+inner+'</main>'};
+ var shell=function(inner){return '<header class="bar">'+brand()+'</header><main class="reading">'+(src?'<img alt="" src="'+esc(src)+'">':'')+inner+'</main>'};
  function run(){
   app.innerHTML=shell('<div class="msg" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><p style="margin:0;font-weight:600">Reading the sheet…</p><p class="small muted" id="slow" style="margin:8px 0 0">'+esc(usual)+'</p></div>');
   var timer=setTimeout(function(){var s=document.getElementById("slow");if(s)s.textContent="Still reading. Big sheets take a little longer."},Math.max(15000,(ms||0)*2));
@@ -464,7 +465,8 @@ function startRead(file,sample){
   p.then(function(d){clearTimeout(timer);S.draft=prepDraft(d,file?src:null);history.replaceState(null,"","#/review/"+encodeURIComponent(d.entry.id));render()},function(e){clearTimeout(timer);
    var again=!!(e.net||e.status===429||e.status>=500);
    if(e.net)e.message="No connection. Check your signal and try again.";
-   app.innerHTML=shell('<div class="msg" role="alert"><p style="font-weight:600;margin:0 0 24px">'+esc(e.message)+'</p><button class="btn" id="rt">'+(again?"Try again":"Retake")+'</button></div>');
+   app.innerHTML=shell('<div class="msg" role="alert"><p style="font-weight:600;margin:0 0 24px">'+esc(e.message)+'</p><button class="btn" id="rt">'+(again?"Try again":"Retake")+'</button>'+(again?'<p style="margin:8px 0 0"><button class="link" id="cx">Cancel</button></p>':'')+'</div>');
+   var cx=document.getElementById("cx");if(cx)cx.onclick=function(){go("#/")};
    document.getElementById("rt").onclick=again?run:function(){go("#/")}});
  }
  run();
@@ -475,7 +477,7 @@ var XI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 function cs(cell){var o=cell||{v:"",sure:true};return{o:o,v:o.v==null?"":o.v,seen:false,blank:false}}
 function pageUrl(id,n){return MOCK?MOCKPHOTO:photoUrl(id)+(n>1?"?page="+n:"")}
 function prepDraft(d,src){
- var sh=d.sheet,e=d.entry,R={entry:e,sheet:sh,isNew:d.isNew,dup:d.duplicates||0,by:LS.get("cb.by")||"",date:e.date||today(),location:e.location,
+ var sh=d.sheet,e=d.entry,R={entry:e,sheet:sh,isNew:d.isNew,dup:d.duplicates||0,by:LS.get("snapit.by")||"",date:e.date||today(),location:e.location,
   written:d.writtenTotal==null?null:+d.writtenTotal,sheetLoc:d.sheetLocation||null,dateWhy:d.dateWhy||null,skipped:d.skippedRows||0,pages:e.pages||1,photos:[],header:{},rows:[]};
  for(var n=1;n<=R.pages;n++)R.photos.push(n===1&&src?src:pageUrl(e.id,n));
  (sh.fields||[]).forEach(function(f){R.header[f.key]=cs(e.header&&e.header[f.key])});
@@ -532,7 +534,7 @@ function renderReview(id){
  '<div class="photo rph'+(R.zoom?" z":"")+'"><div class="psc" id="ph">'+R.photos.map(function(u,i){return '<img alt="Photo of the sheet'+(R.photos.length>1?", page "+(i+1):"")+'" src="'+esc(u)+'">'}).join("")+'</div><button class="zoom" data-a="zoom" aria-label="'+(R.zoom?"Zoom out":"Zoom in on the photo")+'">'+(R.zoom?"Done":"Zoom")+'</button></div>'+
  '<main class="wrap rv">';
  h+='<div class="dl"><label class="tbtn chg num">'+fmtDate(R.date,true)+'<input type="date" data-a="date" value="'+esc(R.date)+'" aria-label="Date '+fmtDate(R.date,true)+'. Change"></label><button class="tbtn" data-a="loc" aria-label="Location '+esc(R.location)+'. Change">'+esc(R.location)+'</button></div>';
- if(R.isNew)h+='<p class="newk muted">New kind of sheet. Clipboard will remember it.</p>';
+ if(R.isNew)h+='<p class="newk muted">New kind of sheet. Snap It will remember it.</p>';
  if(R.dup>0)h+='<p class="dup">'+esc(R.entry.location)+' already sent a '+esc(sh.name)+' for '+fmtDate(R.entry.date)+'. If you send this, both will count.</p>';
  if(R.sheetLoc&&!R.locOk)h+='<div class="ntc" data-f="1"><span>The sheet says '+esc(R.sheetLoc)+'. You picked '+esc(R.entry.location)+'.</span><div class="acts2"><button type="button" class="chip" data-a="locuse">Use '+esc(R.sheetLoc)+'</button><button type="button" class="chip" data-a="lockeep">Keep '+esc(R.entry.location)+'</button></div></div>';
  if(dateNeeds(R))h+='<div class="ntc" data-f="1"><span>'+(R.entry.dateOnSheet?esc(R.dateWhy):"No date on the sheet, so this is today.")+'</span><div class="acts2"><button type="button" class="chip" data-a="dateok">Date is right</button></div></div>';
@@ -652,7 +654,7 @@ function updateBar(){
 }
 function confirmSheet(again){
  var R=S.draft,b=document.getElementById("confirm");
- LS.set("cb.by",R.by);b.disabled=true;b.textContent="Sending…";
+ LS.set("snapit.by",R.by);b.disabled=true;b.textContent="Sending…";
  var header={};for(var k in R.header)header[k]=R.header[k].v;
  var rows=R.rows.map(function(r){var o={};for(var k in r)o[k]=r[k].v;return o});
  var body={date:R.date,location:R.location,by:R.by,header:header,rows:rows};if(again)body.again=true;
@@ -829,13 +831,13 @@ function renderEntry(sid,eid){
  },function(e){app.innerHTML=topbar("Sheet","")+'<main class="wrap"><p class="err">'+esc(e.message)+'</p></main>'});
 }
 function openRemove(eid,sid){
- openSheet('<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rmt" aria-describedby="rmx"><h3 id="rmt" class="rmh">Remove this sheet?</h3><p id="rmx" style="margin:0 0 16px">Its rows leave the data. The photo is kept.</p><form><label><span class="lbl">Your name</span><input class="in" name="by" autocomplete="name" value="'+esc(LS.get("cb.by")||"")+'"></label><p class="err small rme" id="rme" role="alert"></p><div class="acts"><button class="btn" type="submit">Remove</button><button class="btn2" type="button" data-a="cancel">Cancel</button></div></form></div>',
+ openSheet('<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rmt" aria-describedby="rmx"><h3 id="rmt" class="rmh">Remove this sheet?</h3><p id="rmx" style="margin:0 0 16px">Its rows leave the data. The photo is kept.</p><form><label><span class="lbl">Your name</span><input class="in" name="by" autocomplete="name" value="'+esc(LS.get("snapit.by")||"")+'"></label><p class="err small rme" id="rme" role="alert"></p><div class="acts"><button class="btn" type="submit">Remove</button><button class="btn2" type="button" data-a="cancel">Cancel</button></div></form></div>',
  function(e){if(e.target.closest('[data-a="cancel"]'))closeOverlay()},true);
  var f=overlay.querySelector("form"),er=overlay.querySelector("#rme");
  f.addEventListener("submit",function(e){e.preventDefault();var by=f.by.value.trim(),b=f.querySelector('[type="submit"]');
   if(!by){er.textContent="Enter who is removing it.";f.by.focus();return}
   er.textContent="";b.disabled=true;b.textContent="Removing…";
-  api("POST","/api/entries/"+encodeURIComponent(eid)+"/remove",{by:by}).then(function(){LS.set("cb.by",by);closeOverlay();S.state=null;go("#/sheet/"+encodeURIComponent(sid));toast("Removed.")},
+  api("POST","/api/entries/"+encodeURIComponent(eid)+"/remove",{by:by}).then(function(){LS.set("snapit.by",by);closeOverlay();S.state=null;go("#/sheet/"+encodeURIComponent(sid));toast("Removed.")},
    function(x){er.textContent=x.message;b.disabled=false;b.textContent="Remove"})});
 }
 

@@ -1,4 +1,4 @@
-# Clipboard design
+# Snap It design
 
 Written Dec 2, 2026. Andy asked for a generic tool that transcribes what Goodwill runs on clipboards, live in an hour, with no questions. Every choice below is Claude's call unless it says otherwise.
 
@@ -12,12 +12,12 @@ In two weeks of calls, three more sheets came up:
 - **Friday inventory count.** The warehouse counts every container each week with a notepad.
 - **Timesheets.** One Goodwill pays about $1,000 a day for people to hand enter them.
 
-Writing a parser per sheet does not scale to the hundreds of forms across 150 Goodwills. Clipboard reads any sheet with no code per sheet.
+Writing a parser per sheet does not scale to the hundreds of forms across 150 Goodwills. Snap It reads any sheet with no code per sheet.
 
 ## What it does
 
-1. A manager opens Clipboard on a phone or store tablet and taps **Take photo of a sheet**.
-2. AI reads the photo. If the team has sent this kind of sheet before, the AI uses the same fields and columns. If not, the AI proposes a name, fields and columns, and Clipboard remembers them.
+1. A manager opens Snap It on a phone or store tablet and taps **Take photo of a sheet**.
+2. AI reads the photo. If the team has sent this kind of sheet before, the AI uses the same fields and columns. If not, the AI proposes a name, fields and columns, and Snap It remembers them.
 3. The **Check the sheet** page shows the photo above the values. Values the AI was not sure of say Check. Values the AI could not read are empty and must be set. The manager fixes what is wrong and taps **I confirm this sheet**.
 4. Each kind of sheet has a data page with a CSV download and a live CSV link that Power BI or Excel can load.
 
@@ -27,14 +27,14 @@ The manager never counts or types unless the AI got something wrong.
 
 - Photo to confirmed data in under 2 minutes, with no setup and no training.
 - Any hand-filled sheet with fields and a table: tallies, logs, counts, timesheets, checklists.
-- Data a dashboard can trust: a person confirms every sheet, the photo is kept as proof, and Clipboard records how many values the person fixed.
+- Data a dashboard can trust: a person confirms every sheet, the photo is kept as proof, and Snap It records how many values the person fixed.
 
 ## Not goals for this version
 
 - Login, roles and one workspace per Goodwill. This version is one open demo workspace.
 - Editing a sheet after it is sent. Same rule as Donor Counts.
 - A live camera view with corner guides, offline sending, and pushing to Power BI. The CSV link covers Power BI for now.
-- Blocking a second sheet for the same store and day. Clipboard warns and lets the manager decide, because a bale log can have two sheets a day.
+- Blocking a second sheet for the same store and day. Snap It warns and lets the manager decide, because a bale log can have two sheets a day.
 
 ## What would make it a failure
 
@@ -48,7 +48,7 @@ The manager never counts or types unless the AI got something wrong.
 2. **A form builder.** An admin defines each sheet's columns, then AI fills them in. Columns are predictable. The setup step is where store tools die.
 3. **AI reads the photo and learns the sheet on first sight. Picked.** No setup and no code per sheet. It costs a few cents per photo and needs a person to confirm, which Donor Counts already requires.
 
-Donor Scan's parser stays the better choice for the donor tally sheet itself. Clipboard is for every other sheet.
+Donor Scan's parser stays the better choice for the donor tally sheet itself. Snap It is for every other sheet.
 
 ## How it is built
 
@@ -64,6 +64,6 @@ The API is in [contract.md](contract.md).
 ## Left for later, in order
 
 1. Fold it into Thriftly Manager for login, stores and roles. Until then, no sheet with personal details should go in.
-2. Run the 26 real donor tally photos in `donortally-ui/tally-variants` through Clipboard and compare with the on-device parser.
+2. Run the 26 real donor tally photos in `donortally-ui/tally-variants` through Snap It and compare with the on-device parser.
 3. Corrections that go to one named person, as Marion Goodwill asked.
 4. Days missing a sheet, per store and kind of sheet.

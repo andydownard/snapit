@@ -1,10 +1,10 @@
-# Clipboard
+# Snap It
 
 Take a photo of any paper sheet a store fills out by hand. AI reads it, a person checks it against the photo, and the rows are ready for Power BI.
 
 Live demo: https://clipboard-production-64442acf.up.railway.app
 
-Clipboard is the general version of Donor Scan. Donor Scan reads one printed form with code written for that form. Clipboard reads any form and learns its columns the first time it sees one. Read [docs/design.md](docs/design.md) for the why and the choices.
+Snap It is the general version of Donor Scan. Donor Scan reads one printed form with code written for that form. Snap It reads any form and learns its columns the first time it sees one. Read [docs/design.md](docs/design.md) for the why and the choices.
 
 ## How it works
 
@@ -31,7 +31,7 @@ Open `src/client.html?mock=1` in a browser to see every screen with fake data an
 | `src/server.ts` | The whole server: storage, the AI read, the rules that turn an AI answer into trusted rows, CSV. No packages. |
 | `src/client.html` | The whole phone page. Plain HTML, CSS and JavaScript. |
 | `docs/contract.md` | The API both files follow. |
-| `docs/design.md` | Why Clipboard exists and what was decided. |
+| `docs/design.md` | Why Snap It exists and what was decided. |
 | `test/server.test.ts` | Tests for the rules that guard the data. |
 | `scripts/build.ts` | Puts the page inside the server file to make `dist/function.ts`. |
 | `scripts/make_samples.py`, `samples/` | Test photos of four kinds of sheet, with the right answers in `samples/answers.json`. |
@@ -39,7 +39,7 @@ Open `src/client.html?mock=1` in a browser to see every screen with fake data an
 
 ## Deploy
 
-**Today.** Clipboard runs as a Railway Function named `clipboard` in the `rally` project, with a volume at `/data`. Run `bun run build` and set the function's source to `dist/function.ts`.
+**Today.** Snap It runs as a Railway Function named `clipboard` in the `rally` project, with a volume at `/data`. Run `bun run build` and set the function's source to `dist/function.ts`.
 
 **Once this repo is on GitHub.** Connect the repo as the service's source and set the start command to `bun src/server.ts`. Keep the volume. Nothing else changes.
 
@@ -49,11 +49,11 @@ Open `src/client.html?mock=1` in a browser to see every screen with fake data an
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | The AI key. On Railway it points at the project's shared key. | none |
 | `DATA_DIR` | Where the database and photos live. | `./data` |
-| `CLIPBOARD_MODEL` | The AI model. | `claude-sonnet-5-5` |
-| `CLIPBOARD_EFFORT` | How hard the AI thinks: low, medium or high. | `low` |
-| `CLIPBOARD_EXTRA_RULES` | More reading rules, added to the prompt without a new deploy. | none |
+| `SNAPIT_MODEL` | The AI model. | `claude-sonnet-5-5` |
+| `SNAPIT_EFFORT` | How hard the AI thinks: low, medium or high. | `low` |
+| `SNAPIT_EXTRA_RULES` | More reading rules, added to the prompt without a new deploy. | none |
 | `DAILY_READS` | The most AI reads in one day. | `150` |
-| `CLIPBOARD_TZ` | The stores' time zone, for "today". | `America/New_York` |
+| `SNAPIT_TZ` | The stores' time zone, for "today". | `America/New_York` |
 | `SEED_OPEN` | Set to `1` only while loading sample photos or testing. | off |
 
 ## Not done yet

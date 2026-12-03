@@ -8,7 +8,7 @@ const fake = Bun.serve({ port: 0, async fetch(req) {
   lastAsk = await req.json();
   return Response.json({ stop_reason: "tool_use", content: [{ type: "tool_use", name: "record_sheet", input: answer }] });
 } });
-process.env.DATA_DIR = "/tmp/clipboard-test-" + Date.now();
+process.env.DATA_DIR = "/tmp/snapit-test-" + Date.now();
 process.env.ANTHROPIC_API_KEY = "not-a-real-key";
 process.env.ANTHROPIC_URL = "http://localhost:" + fake.port;
 process.env.DAILY_READS = "10000";
@@ -352,7 +352,7 @@ test("C14. the migration adds the new columns to an old database without rebuild
   const { mkdirSync } = await import("node:fs");
   const { Database } = await import("bun:sqlite");
   mkdirSync(dir, { recursive: true });
-  const old = new Database(dir + "/clipboard.db");
+  const old = new Database(dir + "/snapit.db");
   old.run(`create table entries (id text primary key, sheet_id text, status text not null, location text not null,
     date text, date_on_sheet integer not null, header text not null, rows text not null, ai text not null, proposed text,
     changes integer not null default 0, by text, at text, ms integer, model text, created_at text not null)`);
@@ -360,7 +360,7 @@ test("C14. the migration adds the new columns to an old database without rebuild
   old.close();
   const run = Bun.spawnSync([process.execPath, "-e", `await import(${JSON.stringify(import.meta.dir + "/../src/server.ts")})`], { env: { ...process.env, DATA_DIR: dir } });
   expect(run.exitCode).toBe(0);
-  const db = new Database(dir + "/clipboard.db");
+  const db = new Database(dir + "/snapit.db");
   const cols = (db.query("pragma table_info(entries)").all() as any[]).map((c) => c.name);
   expect(cols).toContain("pages");
   expect(cols).toContain("removed_by");

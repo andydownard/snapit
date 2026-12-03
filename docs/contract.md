@@ -1,4 +1,4 @@
-# Clipboard API contract (v2)
+# Snap It API contract (v2)
 
 The server and the phone UI both follow this file. All bodies are JSON unless noted.
 Errors come back as HTTP 4xx or 5xx with `{ "error": "A plain sentence the UI can show." }`.

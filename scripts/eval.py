@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads the test photos in samples/ on a running Clipboard and compares with samples/answers.json.
+"""Reads the test photos in samples/ on a running Snap It and compares with samples/answers.json.
 
   python3 scripts/eval.py eval URL [model] [effort]   read every photo without saving, print the score
   python3 scripts/eval.py seed URL                    load the sample photos and a few days of history
