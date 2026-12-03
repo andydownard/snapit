@@ -12,7 +12,8 @@ let src = await Bun.file("src/server.ts").text();
 const marker = /^const CLIENT = .*\/\/ @inline-client$/m;
 if (!marker.test(src)) throw new Error("The @inline-client line is missing from src/server.ts");
 const packed = Buffer.from(Bun.gzipSync(Buffer.from(html.trimEnd() + "\n"))).toString("base64");
-src = src.replace(marker, () => `const CLIENT = Buffer.from(Bun.gunzipSync(Buffer.from("${packed}", "base64"))).toString();`);
+const lines = packed.match(/.{1,100}/g)!.join("\n"); // short lines, so the file can be read and copied
+src = src.replace(marker, () => "const CLIENT = Buffer.from(Bun.gunzipSync(Buffer.from(`\n" + lines + "\n`.replace(/\\s/g, \"\"), \"base64\"))).toString();");
 await Bun.write("dist/function.ts", src);
 const bytes = Buffer.byteLength(src);
 console.log(`dist/function.ts is ${bytes} bytes (limit 96000).`);
