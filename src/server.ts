@@ -515,6 +515,82 @@ async function photoFrom(req: Request, url: URL): Promise<{ bytes: Uint8Array; m
   return { bytes, mediaType };
 }
 
+// Which kind of sheet the AI's answer is: a known one, or a new one it describes. Then its rows, shaped to that kind.
+function sheetKind(ai: any, known: Sheet[]) {
+  const unreadable = () => fail(422, "We couldn't read this sheet. Retake the photo in good light.");
+  let sheet: Sheet | null = (ai.match && known.find((s) => s.id === ai.match)) || null;
+  let proposed: SheetDef | null = null;
+  let keys: Map<string, string> | undefined;
+  if (!sheet) {
+    const cleaned = cleanSheet(ai.sheet);
+    if (!cleaned) return unreadable();
+    // Never drop columns quietly. A sheet this wide is refused, so no values are lost.
+    if (cleaned.def.columns.length > MAX_COLUMNS || ai.sheet.columns.length > MAX_COLUMNS) return fail(422, "This sheet has too many columns to read.");
+    proposed = cleaned.def;
+    keys = cleaned.keys;
+    // The AI sometimes describes a known sheet again instead of matching it. Take the known sheet only when
+    // the name and every label match. Another store's form can share a title, so a name alone is not enough.
+    const found = knownTwin(proposed, known);
+    if (found) {
+      sheet = found.sheet;
+      for (const [raw, key] of keys) keys.set(raw, found.to.get(key) ?? key);
+      proposed = null;
+    }
+  }
+  const def: SheetDef = sheet || proposed!;
+  const shaped = shapeRead(def, ai, keys);
+  if (!shaped.rows.length && !def.fields.length) return unreadable();
+  return { sheet, proposed, def, shaped };
+}
+
+// The person says the photo is another kind of sheet: a known one by id, or "new". The photo is read again as that kind.
+async function setKind(req: Request, id: string, ip: string): Promise<Response> {
+  const body: any = await req.json().catch(() => null);
+  const want = text(body?.sheet, 80);
+  const e = db.query("select * from entries where id = ?").get(id) as any;
+  if (!e) return fail(404, "That sheet is not here. Take the photo again.");
+  if (e.status !== "draft") return fail(409, "This sheet was already sent.");
+  if ((e.pages ?? 1) > 1) return fail(400, "Pick the kind of sheet before you add a page.");
+  const target = want === "new" ? null : getSheet(want);
+  if (want !== "new" && !target) return fail(404, "That kind of sheet is not here.");
+  const blocked = allowRead(ip);
+  if (blocked) return fail(429, blocked);
+  const bytes = new Uint8Array(await Bun.file(photoPath(id)).arrayBuffer());
+  const note = target
+    ? `The person says this photo is the sheet ${target.id}. Set match to ${target.id} and use its columns.`
+    : "The person says this is a new kind of sheet, not one of the sheets above. Set match to null and describe it in sheet.";
+  let ai: any;
+  try {
+    // The photo was saved as sent. Its first bytes say whether it is PNG, WebP or JPEG.
+    const type = bytes[0] === 0x89 ? "image/png" : bytes[0] === 0x52 ? "image/webp" : "image/jpeg";
+    ai = await askModel(bytes, type, target ? [target] : [], { model: MODEL, effort: EFFORT }, note);
+  } catch (err) {
+    if (err instanceof ReadError) return fail(err.status, err.message);
+    console.error("AI read error", err);
+    return readFailed(err);
+  }
+  if (!ai.readable) return fail(422, "We couldn't read this sheet. Retake the photo in good light.");
+  if (target) ai.match = target.id;
+  else ai.match = null;
+  const kind = sheetKind(ai, target ? [target] : []);
+  if (kind instanceof Response) return kind;
+  const { sheet, proposed, def, shaped } = kind;
+  const checked = rangeChecked(sheet, e.location, shaped.rows);
+  db.run("update entries set sheet_id = ?, proposed = ?, header = ?, rows = ?, ai = ? where id = ? and status = 'draft'",
+    [sheet?.id ?? null, proposed ? JSON.stringify(proposed) : null, JSON.stringify(shaped.header), JSON.stringify(checked), JSON.stringify({ header: shaped.header, rows: shaped.rows }), id]);
+  const saved = db.query("select * from entries where id = ?").get(id) as any;
+  const duplicates = sheet
+    ? (db.query("select count(*) as n from entries where sheet_id = ? and status = 'confirmed' and location = ? and date = ?").get(sheet.id, saved.location, saved.date) as any).n
+    : 0;
+  const total = cleanValue("number", ai.written_total);
+  return json({
+    entry: entryOut(saved, def), sheet: sheet || asNew(proposed!), isNew: !sheet, duplicates, skippedRows: shaped.skipped,
+    writtenTotal: total && mainColumn(def) ? Number(total) : null,
+    sheetLocation: sheetLocation(ai.location, saved.location, locations()),
+    dateWhy: dateWhy(saved.date, !!saved.date_on_sheet),
+  });
+}
+
 async function read(req: Request, url: URL, ip: string): Promise<Response> {
   const location = text(url.searchParams.get("location"), 60);
   if (!location) return fail(400, "Choose where you are working first.");
@@ -542,28 +618,9 @@ async function read(req: Request, url: URL, ip: string): Promise<Response> {
   const unreadable = () => fail(422, "We couldn't read this sheet. Retake the photo in good light.");
   if (!ai.readable) return unreadable();
 
-  let sheet: Sheet | null = (ai.match && known.find((s) => s.id === ai.match)) || null;
-  let proposed: SheetDef | null = null;
-  let keys: Map<string, string> | undefined;
-  if (!sheet) {
-    const cleaned = cleanSheet(ai.sheet);
-    if (!cleaned) return unreadable();
-    // Never drop columns quietly. A sheet this wide is refused, so no values are lost.
-    if (cleaned.def.columns.length > MAX_COLUMNS || ai.sheet.columns.length > MAX_COLUMNS) return fail(422, "This sheet has too many columns to read.");
-    proposed = cleaned.def;
-    keys = cleaned.keys;
-    // The AI sometimes describes a known sheet again instead of matching it. Take the known sheet only when
-    // the name and every label match. Another store's form can share a title, so a name alone is not enough.
-    const found = knownTwin(proposed, known);
-    if (found) {
-      sheet = found.sheet;
-      for (const [raw, key] of keys) keys.set(raw, found.to.get(key) ?? key);
-      proposed = null;
-    }
-  }
-  const def: SheetDef = sheet || proposed!;
-  const shaped = shapeRead(def, ai, keys);
-  if (!shaped.rows.length && !def.fields.length) return unreadable();
+  const kind = sheetKind(ai, known);
+  if (kind instanceof Response) return kind;
+  const { sheet, proposed, def, shaped } = kind;
   if (testing && url.searchParams.has("dry")) return json({ dry: true, sheet: sheet?.id ?? proposed, header: shaped.header, rows: shaped.rows, date: ai.date, ms, tokens: ai.tokens, work: (ai.rows || []).map((r: any) => r?.work) });
 
   const dateOnSheet = isDate(ai.date);
@@ -852,6 +909,7 @@ export async function handle(req: Request, ip: string): Promise<Response> {
   }
   if (m === "POST" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)\/confirm$/))) return confirm(req, hit[1]);
   if (m === "POST" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)\/pages$/))) return addPage(req, url, hit[1], ip);
+  if (m === "POST" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)\/kind$/))) return setKind(req, hit[1], ip);
   if (m === "POST" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)\/remove$/))) return removeEntry(req, hit[1]);
   if (m === "GET" && (hit = path.match(/^\/api\/entries\/([a-z0-9]+)$/))) {
     // Works for drafts too, so a reloaded page can pick one back up. read is what the AI first read.
