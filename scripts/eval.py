@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "samples")
 ANSWERS = json.load(open(os.path.join(HERE, "answers.json")))["files"]
-HEAD = {"x-deploy-id": os.environ.get("DEPLOY_ID", "local")}
+HEAD = {"x-deploy-id": os.environ.get("DEPLOY_ID", "local"), "user-agent": "snapit-seed/1"}
 
 def call(method, url, body=None, ctype=None, timeout=180):
     headers = dict(HEAD)
