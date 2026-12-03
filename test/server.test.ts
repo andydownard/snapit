@@ -430,3 +430,9 @@ test("C16. pages stop at five, never go on a labelled sheet, and leave with the 
 });
 
 test("stop the fake AI", () => { fake.stop(true); });
+
+test("a reader that cannot be reached is not called slow", async () => {
+  const r = await read(answer);
+  expect(r.status).toBe(502);
+  expect(r.body.error).toBe("The reader is not available right now. Try again in a minute.");
+});

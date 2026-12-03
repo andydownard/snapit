@@ -251,6 +251,10 @@ const TOOL = {
   },
 };
 
+// A read that threw before the AI answered. Only a timeout took too long. A refused or dropped connection did not.
+const readFailed = (e: unknown) =>
+  (e as any)?.name === "TimeoutError" ? fail(502, "The reader took too long. Try again.") : fail(502, "The reader is not available right now. Try again in a minute.");
+
 class ReadError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -522,7 +526,7 @@ async function read(req: Request, url: URL, ip: string): Promise<Response> {
   } catch (e) {
     if (e instanceof ReadError) return fail(e.status, e.message);
     console.error("AI read error", e);
-    return fail(502, "The reader took too long. Try again.");
+    return readFailed(e);
   }
   const ms = Date.now() - started;
   const unreadable = () => fail(422, "We couldn't read this sheet. Retake the photo in good light.");
@@ -730,7 +734,7 @@ async function addPage(req: Request, url: URL, id: string, ip: string): Promise<
   } catch (err) {
     if (err instanceof ReadError) return fail(err.status, err.message);
     console.error("AI read error", err);
-    return fail(502, "The reader took too long. Try again.");
+    return readFailed(err);
   }
   if (!ai.readable) return fail(422, "We couldn't read this sheet. Retake the photo in good light.");
   if (ai.match !== asKnown.id) return fail(422, "That photo is a different sheet. Send it on its own.");
