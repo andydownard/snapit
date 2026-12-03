@@ -17,6 +17,7 @@ const TZ = Bun.env.CLIPBOARD_TZ || "America/New_York"; // "today" for the stores
 const EXTRA_RULES = Bun.env.CLIPBOARD_EXTRA_RULES || ""; // more reading rules, added to the prompt without a new deploy
 const SEED_OPEN = Bun.env.SEED_OPEN === "1"; // lets sample photos be uploaded. Off in normal running.
 const MAX_PHOTO = 4 * 1024 * 1024; // the page sends photos of about 1 MB
+const MAX_COLUMNS = 16; // wider sheets are refused, not cut
 // On Railway an upload must also carry this deployment's id, which only project members can see.
 const sameDeploy = (req: Request) => !Bun.env.RAILWAY_DEPLOYMENT_ID || req.headers.get("x-deploy-id") === Bun.env.RAILWAY_DEPLOYMENT_ID;
 
@@ -55,7 +56,8 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 const fail = (status: number, error: string) => json({ error }, status);
 const nowIso = () => new Date().toISOString();
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date()); // YYYY-MM-DD
-const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+// A real calendar date. Date.parse takes 2099-02-31 and rolls it into March, so the date must come back unchanged.
+const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
 const isId = (s: string) => /^[a-z0-9][a-z0-9-]{1,63}$/.test(s);
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 const slug = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
@@ -87,6 +89,17 @@ export function cleanValue(type: string, v: unknown): string | null {
 // True when a value is a plain number, such as "1,450" or "7.75". "7 1/2" and "A-12" are not.
 export const exactNumber = (v: unknown) => /^-?\d+(\.\d+)?$/.test(String(v ?? "").trim().replace(/,/g, ""));
 
+// The one check for a value a person sends at confirm, for header fields and rows alike.
+// Numbers and tallies must be plain numbers, and a tally a whole count, so nothing is quietly rewritten.
+// Dates must be real calendar dates and times real times. null means the value does not fit.
+export function checkValue(type: string, typed: unknown): string | null {
+  const v = cleanValue(type, typed);
+  if (v === null || v === "") return v;
+  if (type === "number" && !exactNumber(typed)) return null;
+  if (type === "tally" && !/^\d+$/.test(String(typed).trim().replace(/,/g, ""))) return null;
+  return v;
+}
+
 // The column a manager would add up. A sheet has one only when exactly one column holds amounts.
 // Numbering and ID columns ("Bale #", "Badge ID") never count.
 export function mainColumn(sheet: SheetDef): Column | null {
@@ -117,6 +130,30 @@ function sheetFromRow(r: any): Sheet {
   const stats = db.query("select count(*) as n, max(at) as last from entries where sheet_id = ? and status = 'confirmed'").get(r.id) as any;
   const def: SheetDef = { name: r.name, hint: r.hint, fields: JSON.parse(r.fields), columns: JSON.parse(r.columns), rowLabels: r.row_labels ? JSON.parse(r.row_labels) : null };
   return { ...def, id: r.id, sent: stats.n, lastSent: stats.last, main: mainColumn(def)?.key ?? null };
+}
+// Pairs one list of fields or columns with another by label, each used once. null when any label has no partner.
+// Never by position: a column in the same place on another form can hold something else.
+function pairByLabel(mine: { key: string; label: string }[], theirs: { key: string; label: string }[]): Map<string, string> | null {
+  if (mine.length !== theirs.length) return null;
+  const left = [...theirs];
+  const to = new Map<string, string>();
+  for (const c of mine) {
+    const i = left.findIndex((t) => same(t.label) === same(c.label));
+    if (i < 0) return null;
+    to.set(c.key, left.splice(i, 1)[0].key);
+  }
+  return to;
+}
+// The known sheet that a proposed sheet describes again: same name, and every field and column label the same.
+// Returns it with a map from the proposed keys to the known keys.
+export function knownTwin(def: SheetDef, known: Sheet[]): { sheet: Sheet; to: Map<string, string> } | null {
+  for (const s of known) {
+    if (same(s.name) !== same(def.name)) continue;
+    const fields = pairByLabel(def.fields, s.fields);
+    const columns = pairByLabel(def.columns, s.columns);
+    if (fields && columns) return { sheet: s, to: new Map([...fields, ...columns]) };
+  }
+  return null;
 }
 const asNew = (def: SheetDef): Sheet => ({ ...def, id: null, sent: 0, lastSent: null, main: mainColumn(def)?.key ?? null });
 const allSheets = () => (db.query("select * from sheets order by name").all() as any[]).map(sheetFromRow);
@@ -278,7 +315,7 @@ export function cleanSheet(raw: any): { def: SheetDef; keys: Map<string, string>
     key: keyFor(f?.key, f?.label, i, "f"), label: text(f?.label || f?.key, 40) || "Field " + (i + 1),
     type: FIELD_TYPES.includes(f?.type) ? f.type : "text",
   }));
-  const columns = raw.columns.slice(0, 16).map((c: any, i: number) => ({
+  const columns = raw.columns.slice(0, 40).map((c: any, i: number) => ({
     key: keyFor(c?.key, c?.label, i, "c"), label: text(c?.label || c?.key, 40) || "Column " + (i + 1),
     type: COLUMN_TYPES.includes(c?.type) ? c.type : "text",
   }));
@@ -297,7 +334,8 @@ function cellFrom(type: string, c: any): Cell {
 }
 
 // Lines the AI's answer up with the sheet definition, so every field and column has exactly one cell.
-export function shapeRead(def: SheetDef, ai: any, keys?: Map<string, string>): { header: Record<string, Cell>; rows: Row[] } {
+// skipped counts handwritten rows that fit no printed row label, so the page can say some were left out.
+export function shapeRead(def: SheetDef, ai: any, keys?: Map<string, string>): { header: Record<string, Cell>; rows: Row[]; skipped: number } {
   const mapKey = (prefix: string, k: unknown) => keys?.get(prefix + ":" + String(k)) ?? String(k);
   const header: Record<string, Cell> = {};
   const given = new Map<string, any>((Array.isArray(ai.header) ? ai.header : []).map((h: any) => [mapKey("f", h?.key), h]));
@@ -315,7 +353,9 @@ export function shapeRead(def: SheetDef, ai: any, keys?: Map<string, string>): {
     }
     return row;
   });
+  let skipped = 0;
   if (def.rowLabels) {
+    const given = rows;
     const first = def.columns[0].key;
     const byIndex = rows.length === def.rowLabels.length;
     const used = new Set<Row>(); // each row the AI gave is used once, so repeated labels (Mon, Tue, Mon, Tue) stay apart
@@ -330,26 +370,30 @@ export function shapeRead(def: SheetDef, ai: any, keys?: Map<string, string>): {
       row[first] = { v: label, sure: true };
       return row;
     });
+    skipped = given.filter((r) => !used.has(r) && def.columns.some((c) => c.key !== first && r[c.key].v !== "")).length;
   } else {
     rows = rows.filter((r) => Object.values(r).some((c) => c.v !== ""));
   }
-  return { header, rows };
+  return { header, rows, skipped };
 }
 
 // ---------- limits ----------
-const recent = new Map<string, number[]>(); // reads per address in the last 10 minutes
+const recent = new Map<string, number[]>(); // reads per address in the last 10 minutes, 40 at most
 function allowRead(ip: string): string | null {
   const day = "reads:" + today();
   const used = Number(kvGet(day) || 0);
   if (used >= DAILY_READS) return "Today's reading limit is used up. Try again tomorrow.";
   const now = Date.now();
   const mine = (recent.get(ip) || []).filter((t) => now - t < 600_000);
-  if (mine.length >= 10) return "Too many photos at once. Wait a few minutes and try again.";
+  if (mine.length >= 40) return "Too many photos at once. Wait a few minutes and try again.";
   mine.push(now);
   recent.set(ip, mine);
   kvSet(day, String(used + 1));
   return null;
 }
+// The address a read is counted against. Railway's proxy sets x-real-ip to the address it saw.
+// The first x-forwarded-for value is whatever the phone sent, so anyone could change it on every request.
+export const clientIp = (req: Request, socket?: string) => (req.headers.get("x-real-ip") || "").trim() || socket || "unknown";
 // Drafts nobody confirmed are removed after a day, with their photos.
 async function sweepDrafts() {
   const cutoff = new Date(Date.now() - 86_400_000).toISOString();
@@ -406,18 +450,16 @@ async function read(req: Request, url: URL, ip: string): Promise<Response> {
   if (!sheet) {
     const cleaned = cleanSheet(ai.sheet);
     if (!cleaned) return unreadable();
+    // Never drop columns quietly. A sheet this wide is refused, so no values are lost.
+    if (cleaned.def.columns.length > MAX_COLUMNS || ai.sheet.columns.length > MAX_COLUMNS) return fail(422, "This sheet has too many columns to read.");
     proposed = cleaned.def;
     keys = cleaned.keys;
-    // The AI sometimes describes a known sheet again instead of matching it. Catch that by name,
-    // and line its fields and columns up with the known sheet by label, then by position.
-    sheet = known.find((s) => same(s.name) === same(proposed!.name)) || null;
-    if (sheet) {
-      const pair = (mine: { key: string; label: string }[], theirs: { key: string; label: string }[], prefix: string) => {
-        const to = new Map(mine.map((c, i) => [c.key, (theirs.find((t) => same(t.label) === same(c.label)) || theirs[i])?.key]));
-        for (const [raw, key] of keys!) if (raw.startsWith(prefix)) keys!.set(raw, to.get(key) ?? key);
-      };
-      pair(proposed.fields, sheet.fields, "f:");
-      pair(proposed.columns, sheet.columns, "c:");
+    // The AI sometimes describes a known sheet again instead of matching it. Take the known sheet only when
+    // the name and every label match. Another store's form can share a title, so a name alone is not enough.
+    const found = knownTwin(proposed, known);
+    if (found) {
+      sheet = found.sheet;
+      for (const [raw, key] of keys) keys.set(raw, found.to.get(key) ?? key);
       proposed = null;
     }
   }
@@ -442,7 +484,50 @@ async function read(req: Request, url: URL, ip: string): Promise<Response> {
     ? (db.query("select count(*) as n from entries where sheet_id = ? and status = 'confirmed' and location = ? and date = ?").get(sheet.id, location, date) as any).n
     : 0;
   const outSheet: Sheet = sheet || asNew(proposed!);
-  return json({ entry: entryOut(e, def), sheet: outSheet, isNew: !sheet, duplicates });
+  return json({ entry: entryOut(e, def), sheet: outSheet, isNew: !sheet, duplicates, skippedRows: shaped.skipped });
+}
+
+// "Tue, Dec 1" for a YYYY-MM-DD date.
+const dayName = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+// The Fixed count: how many values the person changed after the AI read them.
+// Rows with printed labels are compared label by label. Free rows are matched first where they are identical,
+// so removing one row counts only that row. A row removed or added counts its values that are not empty,
+// a row that was changed counts the cells that differ. A cell the AI could not read always counts.
+export function countChanges(sheet: SheetDef, ai: { header: Record<string, Cell>; rows: Row[] }, header: Record<string, Cell>, rows: Row[]): number {
+  const labelKey = sheet.rowLabels ? sheet.columns[0].key : null;
+  const cols = sheet.columns.filter((c) => c.key !== labelKey);
+  const cell = (r: Row | undefined, k: string) => (r ? r[k]?.v ?? "" : "");
+  const unread = (r: Row | undefined, k: string) => !!r && r[k]?.v === null;
+  const differ = (a: Row | undefined, b: Row | undefined) => cols.filter((c) => unread(a, c.key) || cell(a, c.key) !== cell(b, c.key)).length;
+  let changes = 0;
+  for (const f of sheet.fields) if ((ai.header[f.key]?.v ?? null) !== header[f.key].v) changes++;
+  if (sheet.rowLabels) {
+    for (let i = 0; i < Math.max(rows.length, ai.rows.length); i++) changes += differ(ai.rows[i], rows[i]);
+    return changes;
+  }
+  const before = [...ai.rows];
+  const after: Row[] = [];
+  for (const r of rows) {
+    const i = before.findIndex((b) => differ(b, r) === 0);
+    if (i >= 0) before.splice(i, 1);
+    else after.push(r);
+  }
+  // What is left was changed, removed or added. A changed row keeps at least one value of the row it came from,
+  // so pair it with the left-over read row it is closest to. A row that shares nothing was added.
+  const kept = (a: Row, b: Row) => cols.some((c) => cell(a, c.key) !== "" && cell(a, c.key) === cell(b, c.key));
+  for (const r of after) {
+    let best = -1;
+    for (let i = 0; i < before.length; i++) if (kept(before[i], r) && (best < 0 || differ(before[i], r) < differ(before[best], r))) best = i;
+    if (best < 0) {
+      changes += cols.filter((c) => cell(r, c.key) !== "").length;
+      continue;
+    }
+    changes += differ(before[best], r);
+    before.splice(best, 1);
+  }
+  for (const b of before) changes += cols.filter((c) => b[c.key]?.v !== "").length;
+  return changes;
 }
 
 async function confirm(req: Request, id: string): Promise<Response> {
@@ -459,51 +544,64 @@ async function confirm(req: Request, id: string): Promise<Response> {
 
   let sheet = sheetForEntry(e);
   if (!sheet) return fail(409, "This sheet can't be saved. Take the photo again.");
+  let ai = JSON.parse(e.ai) as { header: Record<string, Cell>; rows: Row[] };
+  const givenRows = body.rows;
+  if (!Array.isArray(givenRows) || givenRows.length > 200) return fail(400, "The rows are missing.");
+  let givenHeader: Record<string, unknown> = body.header && typeof body.header === "object" ? body.header : {};
+  if (!sheet.id) {
+    // Another photo of the same new form may have been sent first. Then this one joins that sheet.
+    const found = knownTwin(sheet, allSheets());
+    if (found) {
+      const rekey = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [found.to.get(k) ?? k, v]));
+      givenHeader = rekey(givenHeader);
+      for (let i = 0; i < givenRows.length; i++) if (givenRows[i] && typeof givenRows[i] === "object") givenRows[i] = rekey(givenRows[i]);
+      ai = { header: rekey(ai.header), rows: ai.rows.map((r) => rekey(r)) };
+      sheet = found.sheet;
+    }
+  }
+  const labelKey = sheet.rowLabels ? sheet.columns[0].key : null;
+
   const header: Record<string, Cell> = {};
   for (const f of sheet.fields) {
-    const v = cleanValue(f.type, body.header?.[f.key] ?? "");
+    const v = checkValue(f.type, givenHeader[f.key] ?? "");
     if (v === null) return fail(400, `${f.label}: that value doesn't fit. Check it.`);
     header[f.key] = { v, sure: true };
   }
-  if (!Array.isArray(body.rows) || body.rows.length > 200) return fail(400, "The rows are missing.");
   const rows: Row[] = [];
-  for (const [i, given] of body.rows.entries()) {
+  for (const [i, given] of givenRows.entries()) {
     const row: Row = {};
     for (const col of sheet.columns) {
-      const typed = given?.[col.key] ?? "";
-      const v = cleanValue(col.type, typed);
-      const amount = col.type === "number" || col.type === "tally";
-      if (v === null || (amount && v !== "" && !exactNumber(typed))) return fail(400, `Row ${i + 1}, ${col.label}: that value doesn't fit. Check it.`);
+      if (col.key === labelKey) continue; // the server writes the printed labels below
+      // A key left out would be saved as an empty box. The page must send every cell it showed.
+      if (!given || typeof given !== "object" || !(col.key in given)) return fail(400, `Row ${i + 1} is missing a value. Reload and try again.`);
+      const v = checkValue(col.type, given[col.key]);
+      if (v === null) return fail(400, `Row ${i + 1}, ${col.label}: that value doesn't fit. Check it.`);
       row[col.key] = { v, sure: true };
     }
     rows.push(row);
   }
   if (sheet.rowLabels) {
     if (rows.length !== sheet.rowLabels.length) return fail(400, "Some rows are missing.");
-    rows.forEach((r, i) => (r[sheet!.columns[0].key] = { v: sheet!.rowLabels![i], sure: true }));
+    rows.forEach((r, i) => (r[labelKey!] = { v: sheet!.rowLabels![i], sure: true }));
   }
 
-  // How many values the person changed after the AI read them.
-  const ai = JSON.parse(e.ai) as { header: Record<string, Cell>; rows: Row[] };
-  const labelKey = sheet.rowLabels ? sheet.columns[0].key : null;
-  let changes = 0;
-  for (const f of sheet.fields) if ((ai.header[f.key]?.v ?? null) !== header[f.key].v) changes++;
-  for (let i = 0; i < Math.max(rows.length, ai.rows.length); i++) {
-    for (const col of sheet.columns) {
-      if (col.key === labelKey) continue;
-      const before = ai.rows[i]?.[col.key]?.v ?? "";
-      const after = rows[i]?.[col.key]?.v ?? "";
-      if (ai.rows[i]?.[col.key]?.v === null || before !== after) changes++;
-    }
+  // The same sheet for the same place and day is usually a second photo by mistake. Ask before keeping both.
+  if (sheet.id && body.again !== true) {
+    const dup = db.query("select count(*) as n from entries where sheet_id = ? and status = 'confirmed' and location = ? and date = ?").get(sheet.id, location, body.date) as any;
+    if (dup.n) return json({ error: `${location} already sent ${/^[aeiou]/i.test(sheet.name) ? "an" : "a"} ${sheet.name} for ${dayName(body.date)}.`, duplicate: true }, 409);
   }
+
+  const changes = countChanges(sheet, ai, header, rows);
 
   if (!sheet.id) {
-    const name = text(body.name, 60) || sheet.name;
-    // Two photos of the same new form must not become two kinds of sheet with different columns.
-    if (allSheets().some((s) => same(s.name) === same(name))) return fail(409, "This sheet was just added. Take the photo again.");
-    const base = slug(name) || "sheet";
-    let sheetId = base;
-    for (let n = 2; getSheet(sheetId); n++) sheetId = base + "-" + n;
+    // A different form can share a name with a known sheet. It keeps its own columns under a numbered name.
+    const base = text(body.name, 60) || sheet.name;
+    const taken = new Set(allSheets().map((s) => same(s.name)));
+    let name = base;
+    for (let n = 2; taken.has(same(name)); n++) name = base + " " + n;
+    const slugBase = slug(name) || "sheet";
+    let sheetId = slugBase;
+    for (let n = 2; getSheet(sheetId); n++) sheetId = slugBase + "-" + n;
     db.run("insert into sheets (id, name, hint, fields, columns, row_labels, created_at) values (?, ?, ?, ?, ?, ?, ?)", [
       sheetId, name, sheet.hint, JSON.stringify(sheet.fields), JSON.stringify(sheet.columns),
       sheet.rowLabels ? JSON.stringify(sheet.rowLabels) : null, nowIso(),
@@ -517,13 +615,29 @@ async function confirm(req: Request, id: string): Promise<Response> {
   return json({ ok: true, entry: entryOut(saved, sheet), sheet: getSheet(sheet.id!) });
 }
 
+// CSV headings, each one unique, so Power BI and Excel keep every column.
+// A field or column that repeats an earlier heading, the built-in ones included, gets a number: "Location 2".
+export function csvHeadings(sheet: SheetDef): string[] {
+  const fixed = ["Date", "Location", "Confirmed by", "Confirmed at", "Sheet ID"];
+  const taken = new Set(fixed.map(same));
+  const own = [...sheet.fields, ...sheet.columns].map((c) => {
+    let h = c.label;
+    for (let n = 2; taken.has(same(h)); n++) h = c.label + " " + n;
+    taken.add(same(h));
+    return h;
+  });
+  return [fixed[0], fixed[1], ...own, ...fixed.slice(2)];
+}
+
 function csv(sheet: Sheet, inline: boolean): Response {
   const entries = db.query("select * from entries where sheet_id = ? and status = 'confirmed' order by date, at").all(sheet.id) as any[];
-  const lines = [["Date", "Location", ...sheet.fields.map((f) => f.label), ...sheet.columns.map((c) => c.label), "Confirmed by", "Confirmed at", "Sheet ID"].map((h) => csvCell(h)).join(",")];
+  const lines = [csvHeadings(sheet).map((h) => csvCell(h)).join(",")];
   const isText = (type: string) => type === "text";
   for (const e of entries) {
     const header = JSON.parse(e.header) as Record<string, Cell>;
-    for (const row of JSON.parse(e.rows) as Row[]) {
+    const rows = JSON.parse(e.rows) as Row[];
+    // A sheet sent with no rows still happened. It keeps one line with its date, location and fields.
+    for (const row of rows.length ? rows : [{} as Row]) {
       lines.push([
         e.date, csvCell(e.location),
         ...sheet.fields.map((f) => csvCell(header[f.key]?.v, isText(f.type))),
@@ -625,7 +739,7 @@ if (import.meta.main || Bun.env.RAILWAY_SERVICE_ID) {
     idleTimeout: 120,
     maxRequestBodySize: MAX_PHOTO + 4096,
     async fetch(req, srv) {
-      const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || srv.requestIP(req)?.address || "unknown";
+      const ip = clientIp(req, srv.requestIP(req)?.address);
       try {
         return await handle(req, ip);
       } catch (e) {
