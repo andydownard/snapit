@@ -912,6 +912,9 @@ export async function handle(req: Request, ip: string): Promise<Response> {
 
 // Start the server when this file is run directly, and always on Railway.
 if (import.meta.main || Bun.env.RAILWAY_SERVICE_ID) {
+  // Columbus was added by hand while testing. It is not a Marion Goodwill store. Drop it if no sheet uses it.
+  const inUse = db.query("select 1 from entries where location = 'Columbus' limit 1").get();
+  if (!inUse && locations().includes("Columbus")) kvSet("locations", JSON.stringify(locations().filter((l) => l !== "Columbus")));
   const server = Bun.serve({
     port: Number(Bun.env.PORT || 3000),
     idleTimeout: 120,
