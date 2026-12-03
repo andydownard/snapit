@@ -1,0 +1,14 @@
+{
+  "name": "clipboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Photo of a paper sheet in, confirmed rows out.",
+  "scripts": {
+    "dev": "bun --watch src/server.ts",
+    "start": "bun src/server.ts",
+    "test": "bun test",
+    "build": "bun scripts/build.ts",
+    "eval": "python3 scripts/eval.py eval http://localhost:3000"
+  }
+}

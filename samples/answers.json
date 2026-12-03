@@ -1,0 +1,792 @@
+{
+ "files": [
+  {
+   "file": "donor-tally-2026-11-28.jpg",
+   "kind": "donor-tally",
+   "sample": false,
+   "title": "Donor Count Sheet",
+   "location": "Marion",
+   "date": "2026-11-28",
+   "header": {
+    "Store": "Marion",
+    "Attendant": "JR"
+   },
+   "columns": [
+    "Hour",
+    "Donors"
+   ],
+   "rows": [
+    [
+     "8 AM",
+     3
+    ],
+    [
+     "9 AM",
+     10
+    ],
+    [
+     "10 AM",
+     12
+    ],
+    [
+     "11 AM",
+     15
+    ],
+    [
+     "12 PM",
+     29
+    ],
+    [
+     "1 PM",
+     29
+    ],
+    [
+     "2 PM",
+     23
+    ],
+    [
+     "3 PM",
+     20
+    ],
+    [
+     "4 PM",
+     16
+    ],
+    [
+     "5 PM",
+     11
+    ],
+    [
+     "6 PM",
+     5
+    ],
+    [
+     "7 PM",
+     4
+    ],
+    [
+     "8 PM",
+     1
+    ]
+   ],
+   "total": 178
+  },
+  {
+   "file": "donor-tally-2026-11-29.jpg",
+   "kind": "donor-tally",
+   "sample": false,
+   "title": "Donor Count Sheet",
+   "location": "Marion",
+   "date": "2026-11-29",
+   "header": {
+    "Store": "Marion",
+    "Attendant": "DM"
+   },
+   "columns": [
+    "Hour",
+    "Donors"
+   ],
+   "rows": [
+    [
+     "8 AM",
+     2
+    ],
+    [
+     "9 AM",
+     6
+    ],
+    [
+     "10 AM",
+     16
+    ],
+    [
+     "11 AM",
+     22
+    ],
+    [
+     "12 PM",
+     25
+    ],
+    [
+     "1 PM",
+     25
+    ],
+    [
+     "2 PM",
+     20
+    ],
+    [
+     "3 PM",
+     24
+    ],
+    [
+     "4 PM",
+     14
+    ],
+    [
+     "5 PM",
+     13
+    ],
+    [
+     "6 PM",
+     7
+    ],
+    [
+     "7 PM",
+     4
+    ],
+    [
+     "8 PM",
+     0
+    ]
+   ],
+   "total": 178
+  },
+  {
+   "file": "donor-tally-2026-11-30.jpg",
+   "kind": "donor-tally",
+   "sample": false,
+   "title": "Donor Count Sheet",
+   "location": "Marion",
+   "date": "2026-11-30",
+   "header": {
+    "Store": "Marion",
+    "Attendant": "TS"
+   },
+   "columns": [
+    "Hour",
+    "Donors"
+   ],
+   "rows": [
+    [
+     "8 AM",
+     4
+    ],
+    [
+     "9 AM",
+     9
+    ],
+    [
+     "10 AM",
+     17
+    ],
+    [
+     "11 AM",
+     19
+    ],
+    [
+     "12 PM",
+     28
+    ],
+    [
+     "1 PM",
+     26
+    ],
+    [
+     "2 PM",
+     21
+    ],
+    [
+     "3 PM",
+     23
+    ],
+    [
+     "4 PM",
+     19
+    ],
+    [
+     "5 PM",
+     14
+    ],
+    [
+     "6 PM",
+     8
+    ],
+    [
+     "7 PM",
+     4
+    ],
+    [
+     "8 PM",
+     1
+    ]
+   ],
+   "total": 193
+  },
+  {
+   "file": "donor-tally-2026-12-01.jpg",
+   "kind": "donor-tally",
+   "sample": true,
+   "title": "Donor Count Sheet",
+   "location": "Marion",
+   "date": "2026-12-01",
+   "header": {
+    "Store": "Marion",
+    "Attendant": "JR"
+   },
+   "columns": [
+    "Hour",
+    "Donors"
+   ],
+   "rows": [
+    [
+     "8 AM",
+     6
+    ],
+    [
+     "9 AM",
+     7
+    ],
+    [
+     "10 AM",
+     11
+    ],
+    [
+     "11 AM",
+     17
+    ],
+    [
+     "12 PM",
+     28
+    ],
+    [
+     "1 PM",
+     21
+    ],
+    [
+     "2 PM",
+     19
+    ],
+    [
+     "3 PM",
+     21
+    ],
+    [
+     "4 PM",
+     13
+    ],
+    [
+     "5 PM",
+     12
+    ],
+    [
+     "6 PM",
+     7
+    ],
+    [
+     "7 PM",
+     6
+    ],
+    [
+     "8 PM",
+     0
+    ]
+   ],
+   "total": 168
+  },
+  {
+   "file": "bale-log-2026-11-30.jpg",
+   "kind": "bale-log",
+   "sample": false,
+   "title": "Salvage Bale Log",
+   "location": null,
+   "date": "2026-11-30",
+   "header": {
+    "Dock door": "1",
+    "Buyer": "Tri-State Textile"
+   },
+   "columns": [
+    "Bale #",
+    "Weight (lb)",
+    "Type",
+    "Initials"
+   ],
+   "rows": [
+    [
+     1,
+     1581,
+     "Clothing",
+     "CR"
+    ],
+    [
+     2,
+     1543,
+     "Mixed",
+     "DK"
+    ],
+    [
+     3,
+     1499,
+     "Mixed",
+     "NR"
+    ],
+    [
+     4,
+     1335,
+     "Shoes",
+     "JJ"
+    ],
+    [
+     5,
+     1624,
+     "Mixed",
+     "TG"
+    ],
+    [
+     6,
+     1239,
+     "Shoes",
+     "RB"
+    ],
+    [
+     7,
+     1412,
+     "Linens",
+     "BE"
+    ],
+    [
+     8,
+     1631,
+     "Linens",
+     "LS"
+    ],
+    [
+     9,
+     1511,
+     "Shoes",
+     "GC"
+    ],
+    [
+     10,
+     1412,
+     "Linens",
+     "BK"
+    ],
+    [
+     11,
+     1247,
+     "Mixed",
+     "MC"
+    ],
+    [
+     12,
+     1272,
+     "Clothing",
+     "EM"
+    ],
+    [
+     13,
+     907,
+     "Shoes",
+     "GM"
+    ],
+    [
+     14,
+     1078,
+     "Clothing",
+     "JN"
+    ],
+    [
+     15,
+     1251,
+     "Mixed",
+     "PR"
+    ],
+    [
+     16,
+     948,
+     "Linens",
+     "MN"
+    ],
+    [
+     17,
+     1361,
+     "Mixed",
+     "PB"
+    ],
+    [
+     18,
+     1422,
+     "Shoes",
+     "GW"
+    ]
+   ],
+   "total": 24273
+  },
+  {
+   "file": "bale-log-2026-12-01.jpg",
+   "kind": "bale-log",
+   "sample": true,
+   "title": "Salvage Bale Log",
+   "location": null,
+   "date": "2026-12-01",
+   "header": {
+    "Dock door": "4",
+    "Buyer": "Ohio Valley Rags"
+   },
+   "columns": [
+    "Bale #",
+    "Weight (lb)",
+    "Type",
+    "Initials"
+   ],
+   "rows": [
+    [
+     1,
+     1289,
+     "Mixed",
+     "AG"
+    ],
+    [
+     2,
+     1319,
+     "Shoes",
+     "JN"
+    ],
+    [
+     3,
+     955,
+     "Clothing",
+     "GN"
+    ],
+    [
+     4,
+     1411,
+     "Shoes",
+     "JT"
+    ],
+    [
+     5,
+     1464,
+     "Linens",
+     "TP"
+    ],
+    [
+     6,
+     1120,
+     "Shoes",
+     "CN"
+    ],
+    [
+     7,
+     1295,
+     "Clothing",
+     "SN"
+    ],
+    [
+     8,
+     1456,
+     "Clothing",
+     "NM"
+    ],
+    [
+     9,
+     1126,
+     "Shoes",
+     "BJ"
+    ],
+    [
+     10,
+     1058,
+     "Shoes",
+     "NS"
+    ],
+    [
+     11,
+     1387,
+     "Shoes",
+     "JE"
+    ],
+    [
+     12,
+     1331,
+     "Shoes",
+     "CR"
+    ],
+    [
+     13,
+     1110,
+     "Mixed",
+     "PH"
+    ],
+    [
+     14,
+     1018,
+     "Linens",
+     "BR"
+    ],
+    [
+     15,
+     1504,
+     "Linens",
+     "JB"
+    ]
+   ],
+   "total": 18843
+  },
+  {
+   "file": "inventory-count-2026-11-27.jpg",
+   "kind": "inventory-count",
+   "sample": false,
+   "title": "Friday Inventory Count",
+   "location": "Warehouse 6",
+   "date": "2026-11-27",
+   "header": {
+    "Warehouse": "6",
+    "Counted by": "Marcus Webb"
+   },
+   "columns": [
+    "Item",
+    "Gaylords full",
+    "Gaylords empty",
+    "Blue bins",
+    "Totes"
+   ],
+   "rows": [
+    [
+     "Clothing",
+     18,
+     null,
+     56,
+     28
+    ],
+    [
+     "Shoes",
+     null,
+     54,
+     36,
+     55
+    ],
+    [
+     "Books",
+     7,
+     44,
+     52,
+     28
+    ],
+    [
+     "Glass",
+     42,
+     35,
+     33,
+     32
+    ],
+    [
+     "Wares",
+     6,
+     56,
+     13,
+     45
+    ],
+    [
+     "Linens",
+     55,
+     28,
+     14,
+     51
+    ],
+    [
+     "Toys",
+     31,
+     16,
+     51,
+     37
+    ],
+    [
+     "Metal",
+     null,
+     10,
+     35,
+     9
+    ],
+    [
+     "Electronics",
+     56,
+     10,
+     24,
+     20
+    ],
+    [
+     "Furniture",
+     35,
+     11,
+     32,
+     39
+    ]
+   ],
+   "total": 250
+  },
+  {
+   "file": "inventory-count-2026-12-04.jpg",
+   "kind": "inventory-count",
+   "sample": true,
+   "title": "Friday Inventory Count",
+   "location": "Warehouse 10",
+   "date": "2026-12-04",
+   "header": {
+    "Warehouse": "10",
+    "Counted by": "Lena Ortiz"
+   },
+   "columns": [
+    "Item",
+    "Gaylords full",
+    "Gaylords empty",
+    "Blue bins",
+    "Totes"
+   ],
+   "rows": [
+    [
+     "Clothing",
+     3,
+     27,
+     60,
+     39
+    ],
+    [
+     "Shoes",
+     12,
+     null,
+     2,
+     9
+    ],
+    [
+     "Books",
+     null,
+     9,
+     50,
+     56
+    ],
+    [
+     "Glass",
+     22,
+     7,
+     39,
+     14
+    ],
+    [
+     "Wares",
+     32,
+     31,
+     null,
+     4
+    ],
+    [
+     "Linens",
+     37,
+     11,
+     25,
+     22
+    ],
+    [
+     "Toys",
+     60,
+     21,
+     5,
+     52
+    ],
+    [
+     "Metal",
+     40,
+     45,
+     41,
+     5
+    ],
+    [
+     "Electronics",
+     39,
+     56,
+     59,
+     4
+    ],
+    [
+     "Furniture",
+     12,
+     18,
+     28,
+     23
+    ]
+   ],
+   "total": 257
+  },
+  {
+   "file": "timesheet-2026-11-28.jpg",
+   "kind": "timesheet",
+   "sample": true,
+   "title": "Weekly Timesheet",
+   "location": "Galion",
+   "date": "2026-11-28",
+   "header": {
+    "Employee": "Dana Whitfield",
+    "Store": "Galion",
+    "Week ending": "2026-11-28"
+   },
+   "columns": [
+    "Day",
+    "Time in",
+    "Lunch out",
+    "Lunch in",
+    "Time out",
+    "Hours"
+   ],
+   "rows": [
+    [
+     "Mon",
+     "8:05",
+     "12:03",
+     "12:33",
+     "4:13",
+     7.75
+    ],
+    [
+     "Tue",
+     "7:55",
+     "12:21",
+     "12:56",
+     "4:06",
+     7.5
+    ],
+    [
+     "Wed",
+     "8:08",
+     "12:15",
+     "12:50",
+     "4:38",
+     8.0
+    ],
+    [
+     "Thu",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Fri",
+     "8:01",
+     "12:05",
+     "12:40",
+     "4:22",
+     7.75
+    ],
+    [
+     "Sat",
+     "8:01",
+     "12:00",
+     "12:30",
+     "4:29",
+     8.0
+    ],
+    [
+     "Sun",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "total": 39.0
+  }
+ ]
+}
