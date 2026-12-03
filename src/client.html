@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#EFEDE9">
 <title>Clipboard</title>
 <style>
-:root{--forest:#35644F;--leaf:#2B8C60;--leaf-t:#237A52;--bg:#EFEDE9;--ink:#1F2A24;--muted:#5E6B64;--amber:#B45309;--red:#B42318;--line:#D9D5CE;--r:12px;--sb:env(safe-area-inset-bottom,0px)}
+:root{--forest:#35644F;--leaf:#2B8C60;--leaf-t:#237A52;--bg:#EFEDE9;--ink:#1F2A24;--muted:#5E6B64;--amber:#A34A08;--red:#B42318;--line:#D9D5CE;--r:12px;--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Avenir,"Avenir Next",-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
 body{min-height:100vh}
@@ -69,52 +69,82 @@ h2{font-size:15px;font-weight:600;color:var(--muted);margin:40px 0 8px}
 .psc img{width:100%;height:auto;flex:none;margin:auto 0;display:block}
 .ephoto img{width:100%;height:100%;object-fit:contain;display:block}
 .photo .zoom{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.94);color:var(--ink);border:0;border-radius:8px;padding:2px 12px;font-size:13px;font-weight:600;min-height:36px;display:flex;align-items:center}
-.rv{padding-bottom:calc(120px + var(--sb))}
-.callout{background:#fff;border-radius:var(--r);padding:12px 16px;margin-top:16px}
-.dup{color:var(--amber);margin-top:12px;font-size:15px}
-.sname{font-size:20px;font-weight:700;margin:16px 0 0}
-.daterow{display:flex;align-items:center;gap:8px;margin-top:8px;min-height:48px}
-.daterow .d{font-weight:600}
+.rph{height:30vh}
+.rph .psc{gap:4px;cursor:zoom-in}
+.rph .psc img{margin:0}
+.rph .psc img:first-child{margin-top:auto}.rph .psc img:last-child{margin-bottom:auto}
+.rph.z{height:55vh}
+.rph.z .psc{cursor:grab;align-items:flex-start}
+.rph.z .psc img{width:220%;max-width:none}
+.rph .zoom{min-height:44px;min-width:64px;justify-content:center;font-size:15px}
+.rv{padding-bottom:calc(140px + var(--sb))}
+.dup{color:var(--amber);margin:8px 0 0;font-size:15px}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.dl .tbtn{border:1px solid var(--muted);background:#fff;min-height:44px;color:var(--ink)}
 .chg{position:relative;overflow:hidden}
 .chg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+.ntc{background:#fff;border-radius:var(--r);padding:8px 12px;margin-top:8px;font-size:15px}
+.ntc .acts2{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.newk{margin:8px 0 0;font-size:15px}
 .card{background:#fff;border-radius:var(--r);padding:4px 16px;margin-top:16px}
 .fld{padding:12px 0;border-top:1px solid #ECE9E4}
 .fld:first-child{border-top:0}
-.step{display:flex;align-items:center;gap:8px;min-height:64px;border-top:1px solid #ECE9E4}
+.rv .in{border-color:var(--muted)}
+.rv .step,.rv .gr,.rv .fld,.rv .ntc{scroll-margin-top:calc(64px + 30vh)}
+.step{border-top:1px solid #ECE9E4}
 .step:first-child{border-top:0}
-.step .lab{flex:1;min-width:0}
-.step .lab b{font-weight:600;display:block}
-.sb{width:48px;height:48px;border-radius:50%;border:1px solid #C9C4BC;background:#fff;color:var(--forest);display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.sl{display:flex;align-items:center;gap:8px;min-height:64px}
+.sl .lab{flex:1;min-width:0}
+.sl .lab b{font-weight:600;display:block}
+.sb{width:48px;height:48px;border-radius:50%;border:1px solid var(--muted);background:#fff;color:var(--forest);display:flex;align-items:center;justify-content:center;flex:none;padding:0}
 .sb svg{width:20px;height:20px}
 .v{width:64px;min-height:48px;text-align:center;border:1px solid transparent;border-radius:8px;background:transparent;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;padding:0}
-.v:focus{border-color:#C9C4BC;background:#fff}
-.cell input.in{font-variant-numeric:tabular-nums}
-.st{font-size:13px;color:var(--amber);display:flex;align-items:center;gap:8px;min-height:20px;margin-top:4px}.st:empty{display:none}
-.st.muted{color:var(--muted)}
+.v:focus{border-color:var(--muted);background:#fff}
+.st{font-size:13px;color:var(--muted);display:block;margin-top:2px}.st:empty{display:none}
+.note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15px;color:var(--amber);padding:0 0 10px}
+.note:empty{display:none}
+.note b{font-weight:600}
 .flash{animation:fl 1.4s}
 @keyframes fl{0%,50%{background:#FFF1DC}100%{background:transparent}}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:none}
-.chip{border:1px solid #C9C4BC;background:#fff;border-radius:999px;font-size:13px;padding:0 12px;min-height:32px;color:var(--ink);position:relative}
-.chip::after{content:"";position:absolute;inset:-8px -4px}
-.unres{border:2px solid var(--amber)!important;background:#FFF8F0!important}
+.chip{border:1px solid var(--muted);background:#fff;border-radius:999px;font-size:15px;padding:0 14px;min-height:44px;color:var(--ink)}
+.unres,.chk{border:2px solid var(--amber)!important}
+.unres{background:#FFF8F0!important}
 .unres::placeholder{color:var(--amber)}
 .changed{box-shadow:inset 0 -3px 0 var(--leaf)}
 .v.changed{border-radius:8px 8px 0 0}
-.blk{padding:12px 0 16px;border-top:1px solid #ECE9E4}
-.blk:first-child{border-top:0}
-.blkh{display:flex;align-items:center;min-height:40px}
-.blkh b{flex:1;font-weight:600}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
-.cell .lbl{font-size:13px;margin-bottom:2px}
-.cell .in{min-height:48px}
+.tc{padding:4px 0}
+.rv #rows{margin-top:12px}
+.tsc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tg{padding:0 8px}
+.gh,.gl{display:grid;grid-template-columns:var(--gc);gap:4px;align-items:center}
+.gh{font-size:13px;color:var(--muted);line-height:1.25;align-items:end;padding:8px 0 6px}
+.gl{min-height:52px}
+.gr{border-top:1px solid #ECE9E4}
+.gh>:first-child,.gl>:first-child,.gr .note{position:sticky;left:0;z-index:1;background:#fff}
+.gl>:first-child{box-shadow:4px 0 0 #fff}
+.gl>.rl{align-self:stretch;line-height:52px}
+.gr .note{max-width:calc(min(100vw,680px) - 48px)}
+.gh .r,.gl .r{text-align:right}
+.rl{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:4px}
+.gi{width:100%;min-width:0;height:44px;border:1px solid var(--muted);border-radius:8px;background:#fff;padding:0 6px;font-size:16px;font-variant-numeric:tabular-nums}
+.gi.r{text-align:right}
+.gl .ck{justify-content:center;min-height:44px}
+.rm{width:44px;height:44px;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;border-radius:8px}
+.rm svg{width:18px;height:18px}
+.more{display:flex;flex-wrap:wrap;gap:0 16px;margin:4px 0 0}
 .ck{display:flex;align-items:center;gap:8px;min-height:48px}
 .ck input{width:24px;height:24px;accent-color:var(--forest)}
-.bbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + var(--sb))}
+.bbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:8px 16px calc(12px + var(--sb))}
+.bbar .wt{max-width:680px;margin:0 auto 6px;font-size:13px;color:var(--amber)}
+.bbar .wt.muted{color:var(--muted)}
+.bbar .wt:empty{display:none}
 .bbar .in2{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:16px}
 .bbar .tot{min-width:96px}
 .bbar .tot:empty{display:none}
-.bbar .tot b{font-size:20px;display:block;line-height:1.2}
+.bbar .tot b{font-size:20px;line-height:1.2}
 .bbar .btn{flex:1;text-align:center;line-height:1.25;padding:8px 12px}
+.dlg p{margin:0 0 12px}
+.dlg .btn{margin-top:8px}.dlg .btn2{margin-top:8px}
 /* viewer */
 .viewer{position:fixed;inset:0;z-index:60;background:#1F2A24}
 .viewer .sc{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
@@ -178,7 +208,7 @@ function api(method,path,body,ctype){
  if(body!=null){if(ctype){o.body=body;o.headers["content-type"]=ctype}else{o.body=JSON.stringify(body);o.headers["content-type"]="application/json"}}
  return fetch(path,o).then(function(r){
   return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):{}}catch(e){}
-   if(!r.ok){var e=new Error((j&&j.error)||"Something went wrong. Try again.");e.server=true;throw e}
+   if(!r.ok){var e=new Error((j&&j.error)||"Something went wrong. Try again.");e.server=true;e.status=r.status;e.body=j;throw e}
    return j});
  },function(){var e=new Error("No connection. Check your signal and try again.");e.net=true;throw e});
 }
@@ -195,18 +225,26 @@ var M={
  locations:["Marion","Bucyrus","Galion","Delaware"],
  samples:[{id:"tally",name:"Donor tally"},{id:"bale",name:"Salvage bale log"},{id:"friday",name:"Friday inventory count"}]
 };
-function c(v,s){return{v:v,sure:s!==false}}
+function c(v,s,why){var o={v:v,sure:s!==false};if(why)o.why=why;return o}
+function mockBaleRows(from,n){var w=["1012","968","1105","990","1044","1020","1288","1176","1031","1210","998","1067","1145","1003"],t=["Textile","Textile","Shoes","Textile","Books","Textile","Shoes","Textile","Linens","Textile","Books","Textile","Shoes","Textile"],out=[];
+ for(var i=from;i<from+n;i++)out.push({bale:c(String(4410+i)),weight:c(w[i%14],i!==2,i===2?"Outside what Marion has sent before (968 to 1,044).":null),type:c(t[i%14]),init:c(i===7?null:i<5?"JR":"MK",i!==7)});return out}
 function mockDraft(kind){
  if(kind==="bale"){
-  var sh={id:null,name:"Salvage bale log",hint:"",fields:M.sheets[1].fields,columns:M.sheets[1].columns,rowLabels:null,sent:0,lastSent:null};
-  var w=["1012","968","1105","990","1044","1020"],t=["Textile","Textile","Shoes","Textile","Books","Textile"];
-  var rows=w.map(function(x,i){return{bale:c(String(4410+i)),weight:c(x,i!==2),type:c(t[i]),init:c(i<3?"JR":"MK")}});
-  return{entry:{id:"mock-bale",sheetId:null,status:"draft",location:"Marion",date:"2026-12-01",dateOnSheet:true,header:{door:c("3"),buyer:c("Ohio Textile Co")},rows:rows,total:null,changes:0,by:null,at:null,ms:5400},sheet:sh,isNew:true,duplicates:0};
+  var sh={id:null,name:"Salvage bale log",hint:"",fields:M.sheets[1].fields,columns:M.sheets[1].columns,rowLabels:null,sent:0,lastSent:null,main:"weight"};
+  return{entry:{id:"mock-bale",sheetId:null,status:"draft",location:"Marion",date:"2026-12-01",dateOnSheet:true,header:{door:c("3"),buyer:c("Ohio Textile Co")},rows:mockBaleRows(0,10),total:null,changes:0,by:null,at:null,ms:5400,pages:2},sheet:sh,isNew:true,duplicates:0,writtenTotal:null,sheetLocation:null,dateWhy:null,skippedRows:0};
+ }
+ if(kind==="friday"){
+  var cats=["Clothing","Shoes","Books","Glass","Wares","Linens","Toys","Metal","Electronics","Furniture"];
+  var cols=[{key:"category",label:"Category",type:"text"},{key:"gf",label:"Gaylords full",type:"number"},{key:"ge",label:"Gaylords empty",type:"number"},{key:"bb",label:"Blue bins",type:"number"},{key:"totes",label:"Totes",type:"number"}];
+  var sh3={id:null,name:"Warehouse inventory count",hint:"",fields:[{key:"wh",label:"Warehouse",type:"text"},{key:"counted",label:"Counted by",type:"text"}],columns:cols,rowLabels:cats,sent:0,lastSent:null,main:null};
+  var rows3=cats.map(function(l,i){return{category:c(l),gf:c(String(18-i)),ge:c(i===4?null:String((i*7)%12),i!==4),bb:c(String(56-i*4),i!==2),totes:c(String(28+i))}});
+  return{entry:{id:"mock-friday",sheetId:null,status:"draft",location:"Marion",date:"2026-11-20",dateOnSheet:true,header:{wh:c("6"),counted:c("Marcus")},rows:rows3,total:null,changes:0,by:null,at:null,ms:7100,pages:1},sheet:sh3,isNew:true,duplicates:0,writtenTotal:null,sheetLocation:null,dateWhy:"The date on the sheet is more than a week old.",skippedRows:2};
  }
  var d=[6,9,12,14,11,8,10,13,15,12,9,7,7];
- var rows2=HOURS.map(function(h,i){return{hour:c(h),donors:i===5?c(null,false):c(String(d[i]),!(i===3||i===9))}});
- return{entry:{id:"mock",sheetId:"donor-tally",status:"draft",location:"Marion",date:"2026-12-01",dateOnSheet:true,header:{counted:c("Dana")},rows:rows2,total:125,changes:0,by:null,at:null,ms:6200},sheet:JSON.parse(JSON.stringify(M.sheets[0])),isNew:false,duplicates:1};
+ var rows2=HOURS.map(function(h,i){return{hour:c(h),donors:i===5?c(null,false):c(String(d[i]),!(i===3||i===9),i===3?"Outside what Marion has sent before (4 to 13).":null)}});
+ return{entry:{id:"mock",sheetId:"donor-tally",status:"draft",location:"Marion",date:"2026-12-01",dateOnSheet:true,header:{counted:c("Dana")},rows:rows2,total:125,changes:0,by:null,at:null,ms:6200,pages:1},sheet:JSON.parse(JSON.stringify(M.sheets[0])),isNew:false,duplicates:1,writtenTotal:136,sheetLocation:"Galion",dateWhy:null,skippedRows:0};
 }
+function mErr(status,body){var e=new Error(body.error);e.server=true;e.status=status;e.body=body;return e}
 function mockEntries(sid){
  var sh=M.sheets.filter(function(s){return s.id===sid})[0];if(!sh)return[];
  var tot=[133,171,148,205,126,162,189,140,157],n=sh.sent,out=[];
@@ -226,10 +264,13 @@ function mockApi(method,path,body){
  return new Promise(function(res,rej){
   var p=path.split("?")[0],q=new URLSearchParams(path.split("?")[1]||"");
   var delay=150,out;
-  if(p==="/api/state")out={sheets:M.sheets,locations:M.locations,readsLeft:180,samples:M.samples};
-  else if(p==="/api/read"){delay=1200;out=mockDraft(q.get("sample"))}
+  if(p==="/api/state")out={sheets:M.sheets,locations:M.locations,readsLeft:180,samples:M.samples,readMs:6200};
+  else if(p==="/api/read"){delay=1200;var rf=Q.get("readfail");if(rf&&!mockApi.failed){mockApi.failed=1;return setTimeout(function(){if(rf==="0"){var ne=new Error("No connection. Check your signal and try again.");ne.net=true;return rej(ne)}rej(mErr(+rf,{error:rf==="429"?"Too many reads from this phone. Wait a few minutes and try again.":rf==="422"?"We couldn't read this sheet. Retake the photo in good light.":"The reader is busy. Try again."}))},delay)}out=mockDraft(q.get("sample"))}
+  else if(/^\/api\/entries\/[^/]+\/pages$/.test(p)){delay=1400;mockApi.pages=(mockApi.pages||2)+1;if(mockApi.pages>5)return setTimeout(function(){rej(mErr(400,{error:"That is the most pages one sheet can have."}))},delay);var bd=mockDraft("bale");bd.entry.pages=mockApi.pages;bd.entry.rows=mockBaleRows(0,10+(mockApi.pages-2)*4);out={entry:bd.entry,sheet:bd.sheet,added:4}}
+  else if(/^\/api\/entries\/[^/]+$/.test(p)&&method==="GET"){var mk={"mock":"tally","mock-bale":"bale","mock-friday":"friday"}[decodeURIComponent(p.split("/")[3])];if(!mk)return setTimeout(function(){rej(mErr(404,{error:"We couldn't find this sheet."}))},delay);var md=mockDraft(mk);out={entry:md.entry,sheet:md.sheet,read:{header:md.entry.header,rows:md.entry.rows}}}
   else if(/^\/api\/entries\/.+\/confirm$/.test(p)){var sh=S.draft.sheet;var mc=mainCol(sh),tot=null;if(mc){tot=0;body.rows.forEach(function(r){tot+=+r[mc]||0})}
-   var ex=sh.id&&M.sheets.filter(function(s){return s.id===sh.id})[0];if(ex){ex.sent++;ex.lastSent=new Date().toISOString()}else{sh=Object.assign({},sh,{id:"bale-new",name:body.name||sh.name,sent:1,lastSent:new Date().toISOString()});M.sheets.push(sh)}
+   if(sh.id==="donor-tally"&&!body.again)return setTimeout(function(){rej(mErr(409,{error:body.location+" already sent a "+sh.name+" for "+fmtDate(body.date)+".",duplicate:true}))},delay);
+   var ex=sh.id&&M.sheets.filter(function(s){return s.id===sh.id})[0];if(ex){ex.sent++;ex.lastSent=new Date().toISOString()}else{sh=Object.assign({},sh,{id:"new-"+M.sheets.length,sent:1,lastSent:new Date().toISOString()});M.sheets.push(sh)}
    out={ok:true,entry:{total:tot,date:body.date,location:body.location},sheet:ex||sh}}
   else if(/^\/api\/entries\//.test(p)&&method==="DELETE")out={ok:true};
   else if(/^\/api\/sheets\//.test(p)){var id=decodeURIComponent(p.split("/")[3]);out={sheet:M.sheets.filter(function(s){return s.id===id})[0],entries:mockEntries(id)};if(!out.sheet)return setTimeout(function(){rej(Object.assign(new Error("We couldn't find this sheet."),{server:true}))},delay)}
@@ -251,17 +292,17 @@ function openSheet(html,onClick,mid){
  overlay.addEventListener("click",function(e){if(e.target===overlay)closeOverlay();else onClick&&onClick(e)});
  var f=overlay.querySelector("[autofocus],button,input");f&&f.focus();
 }
-function openLocations(){
+function openLocations(pick,picked){
  var locs=(S.state.locations||[]).slice().sort(function(a,b){return a.localeCompare(b)});
- var cur=loc();
+ var cur=pick?picked:loc();
  openSheet('<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lt"><div class="hd"><h3 id="lt">Where are you working?</h3>'+(cur?'<button class="tbtn" data-a="close">Close</button>':'')+'</div><div class="list">'+
   locs.map(function(l){return '<button class="row" data-loc="'+esc(l)+'"><span class="t">'+esc(l)+'</span>'+(l===cur?'<span class="small" style="color:var(--leaf-t);font-weight:600">Current</span>':'')+'</button>'}).join("")+
   '</div><form class="addloc" data-f="add"><label><span class="lbl">Add a location</span><input class="in" name="n" autocomplete="off" required></label><button class="btn" type="submit">Add</button></form></div>',
  function(e){var b=e.target.closest("button");if(!b)return;
   if(b.dataset.a==="close")return closeOverlay();
-  if(b.dataset.loc){LS.set("cb.location",b.dataset.loc);closeOverlay();render()}});
+  if(b.dataset.loc){closeOverlay();if(pick)return pick(b.dataset.loc);LS.set("cb.location",b.dataset.loc);render()}});
  overlay.querySelector("form").addEventListener("submit",function(e){e.preventDefault();var n=e.target.n.value.trim();if(!n)return;
-  api("POST","/api/locations",{name:n}).then(function(r){S.state.locations=r.locations;LS.set("cb.location",n);closeOverlay();render()},function(er){toast(er.message)})});
+  api("POST","/api/locations",{name:n}).then(function(r){S.state.locations=r.locations;closeOverlay();if(pick)return pick(n);LS.set("cb.location",n);render()},function(er){toast(er.message)})});
 }
 function openSamples(){
  openSheet('<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st"><div class="hd"><h3 id="st">Try a sample</h3><button class="tbtn" data-a="close">Close</button></div><div class="list">'+
@@ -326,26 +367,38 @@ function shrink(file){
 function startRead(file,sample){
  if(S.localPhoto){URL.revokeObjectURL(S.localPhoto);S.localPhoto=null}
  var src=file?(S.localPhoto=URL.createObjectURL(file)):(MOCK?MOCKPHOTO:"/api/samples/"+encodeURIComponent(sample));
+ var blob=null;
  history.pushState(null,"","#/reading");
  app.onclick=null;
- app.innerHTML='<header class="bar"><span class="brand">Clipboard</span></header><main class="reading">'+(src?'<img alt="" src="'+esc(src)+'">':'')+'<div class="msg" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><p style="margin:0;font-weight:600">Reading the sheet…</p><p class="small muted" id="slow" style="margin:8px 0 0"></p></div></main>';
- var timer=setTimeout(function(){var s=document.getElementById("slow");if(s)s.textContent="Still reading. Big sheets take a little longer."},15000);
- var q="/api/read?location="+encodeURIComponent(loc()||"");
- var p=sample?api("POST",q+"&sample="+encodeURIComponent(sample),null):shrink(file).then(function(b){return api("POST",q,b,"image/jpeg")});
- p.then(function(d){clearTimeout(timer);S.draft=prepDraft(d,file?src:null);history.replaceState(null,"","#/review/"+encodeURIComponent(d.entry.id));render()},function(e){clearTimeout(timer);
-  var m=e.net?"No connection. Check your signal and try again.":e.message;
-  app.innerHTML='<header class="bar"><span class="brand">Clipboard</span></header><main class="reading">'+(src?'<img alt="" src="'+esc(src)+'">':'')+'<div class="msg" role="alert"><p style="font-weight:600;margin:0 0 24px">'+esc(m)+'</p><button class="btn" id="rt">Retake</button></div></main>';
-  document.getElementById("rt").onclick=function(){go("#/")}});
+ var ms=S.state&&S.state.readMs,usual=ms==null?"":"About "+Math.max(5,Math.round(ms/5000)*5)+" seconds.";
+ var shell=function(inner){return '<header class="bar"><span class="brand">Clipboard</span></header><main class="reading">'+(src?'<img alt="" src="'+esc(src)+'">':'')+inner+'</main>'};
+ function run(){
+  app.innerHTML=shell('<div class="msg" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><p style="margin:0;font-weight:600">Reading the sheet…</p><p class="small muted" id="slow" style="margin:8px 0 0">'+esc(usual)+'</p></div>');
+  var timer=setTimeout(function(){var s=document.getElementById("slow");if(s)s.textContent="Still reading. Big sheets take a little longer."},Math.max(15000,(ms||0)*2));
+  var q="/api/read?location="+encodeURIComponent(loc()||"");
+  var p=sample?api("POST",q+"&sample="+encodeURIComponent(sample),null):(blob?Promise.resolve(blob):shrink(file).then(function(b){blob=b;return b})).then(function(b){return api("POST",q,b,"image/jpeg")});
+  p.then(function(d){clearTimeout(timer);S.draft=prepDraft(d,file?src:null);history.replaceState(null,"","#/review/"+encodeURIComponent(d.entry.id));render()},function(e){clearTimeout(timer);
+   var again=!!(e.net||e.status===429||e.status>=500);
+   if(e.net)e.message="No connection. Check your signal and try again.";
+   app.innerHTML=shell('<div class="msg" role="alert"><p style="font-weight:600;margin:0 0 24px">'+esc(e.message)+'</p><button class="btn" id="rt">'+(again?"Try again":"Retake")+'</button></div>');
+   document.getElementById("rt").onclick=again?run:function(){go("#/")}});
+ }
+ run();
 }
 
 /* ---------- review ---------- */
+var XI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function cs(cell){var o=cell||{v:"",sure:true};return{o:o,v:o.v==null?"":o.v,seen:false,blank:false}}
+function pageUrl(id,n){return MOCK?MOCKPHOTO:photoUrl(id)+(n>1?"?page="+n:"")}
 function prepDraft(d,src){
- var sh=d.sheet,e=d.entry,R={entry:e,sheet:sh,isNew:d.isNew,dup:d.duplicates||0,name:sh.name,by:LS.get("cb.by")||"",date:e.date||today(),photo:src||photoUrl(e.id),header:{},rows:[]};
+ var sh=d.sheet,e=d.entry,R={entry:e,sheet:sh,isNew:d.isNew,dup:d.duplicates||0,by:LS.get("cb.by")||"",date:e.date||today(),location:e.location,
+  written:d.writtenTotal==null?null:+d.writtenTotal,sheetLoc:d.sheetLocation||null,dateWhy:d.dateWhy||null,skipped:d.skippedRows||0,pages:e.pages||1,photos:[],header:{},rows:[]};
+ for(var n=1;n<=R.pages;n++)R.photos.push(n===1&&src?src:pageUrl(e.id,n));
  (sh.fields||[]).forEach(function(f){R.header[f.key]=cs(e.header&&e.header[f.key])});
- R.rows=(e.rows||[]).map(function(r){var o={};sh.columns.forEach(function(col){o[col.key]=cs(r[col.key])});return o});
+ R.rows=(e.rows||[]).map(function(r){return rowOf(sh,r)});
  return R;
 }
+function rowOf(sh,r){var o={};sh.columns.forEach(function(col){o[col.key]=cs(r&&r[col.key])});return o}
 function stateOf(x){
  if(x.o.v===null)return x.blank||x.v!==""?(x.v!==""?"changed":"blank"):"unres";
  if(x.v!==x.o.v)return "changed";
@@ -355,102 +408,179 @@ function stateOf(x){
 function allCells(R){var a=[];for(var k in R.header)a.push(R.header[k]);var lab=R.sheet.rowLabels?R.sheet.columns[0].key:null;R.rows.forEach(function(r){for(var k in r)if(k!==lab)a.push(r[k])});return a}
 function renderReview(id){
  if(!S.draft||S.draft.entry.id!==id){
-  if(MOCK&&(id==="mock"||id==="mock-bale")){S.draft=prepDraft(mockDraft(id==="mock"?"tally":"bale"),MOCKPHOTO)}
-  else{return go("#/")}
+  app.onclick=null;app.innerHTML='<div class="reading"><div class="spin" aria-hidden="true"></div></div>';
+  api("GET","/api/entries/"+encodeURIComponent(id)).then(function(d){
+   if(!d||!d.entry||d.entry.status!=="draft")return go("#/");
+   S.draft=prepDraft({entry:d.entry,sheet:d.sheet,isNew:d.sheet.id==null,duplicates:0},null);
+   if(route()[1]===id)renderReview(id);
+  },function(){go("#/")});
+  return;
  }
  var R=S.draft,sh=R.sheet,lab=sh.rowLabels?sh.columns[0].key:null;
  var vcols=sh.columns.filter(function(col){return col.key!==lab});
  var stepper=vcols.length===1&&(vcols[0].type==="number"||vcols[0].type==="tally");
- var free=!sh.rowLabels;
+ var free=!sh.rowLabels,isNum=function(col){return col.type==="number"||col.type==="tally"};
  function inputFor(path,col,x,aria,cls){
   var st=stateOf(x),t=col.type,attrs=' data-p="'+path+'" aria-label="'+esc(aria)+'"';
-  var c2=(cls||"in")+(st==="unres"?" unres":"")+(st==="changed"?" changed":"");
-  if(t==="check")return '<label class="ck"><input type="checkbox"'+attrs+(x.v?" checked":"")+'><span class="small">Yes</span></label>';
+  var c2=(cls||"in")+(st==="unres"?" unres":"")+(st==="check"?" chk":"")+(st==="changed"?" changed":"")+(cls==="gi"&&isNum(col)?" r":"");
+  if(t==="check")return '<label class="ck"><input type="checkbox"'+attrs+(x.v?" checked":"")+'>'+(cls==="gi"?'':'<span class="small">Yes</span>')+'</label>';
   var ty=t==="time"?"time":t==="date"?"date":"text",im=t==="tally"?' inputmode="numeric" pattern="[0-9]*"':t==="number"?' inputmode="decimal"':'';
   return '<input class="'+c2+'" type="'+ty+'"'+im+attrs+' value="'+esc(x.v)+'"'+(st==="unres"?' placeholder="?"':'')+' autocomplete="off">';
  }
- function status(path,x){var st=stateOf(x);
-  if(st==="check")return '<span class="st" data-f="1" data-s="'+path+'"><span class="dot"></span><button type="button" class="chip" data-ok="'+path+'">Looks right</button></span>';
-  if(st==="unres")return '<span class="st" data-f="1" data-s="'+path+'"><button type="button" class="chip" data-blank="'+path+'">Leave blank</button></span>';
-  if(st==="blank")return '<span class="st muted" data-s="'+path+'">Left blank</span>';
-  if(st==="changed"&&x.o.v!==null)return '<span class="st muted" data-s="'+path+'">Was '+esc(x.o.v===""?"blank":x.o.v)+'</span>';
+ function rowName(i){return lab?R.rows[i][lab].v:"Row "+(i+1)}
+ function bits(path,x,name){var st=stateOf(x),why=x.o.why&&st==="check"?esc(x.o.why):"";
+  if(st==="check")return (name||why?'<span>'+(name?'<b>'+esc(name)+'</b> ':'')+why+'</span>':'')+'<button type="button" class="chip" data-ok="'+path+'">Looks right</button>';
+  if(st==="unres")return (name?'<span><b>'+esc(name)+'</b> not read.</span>':'')+'<button type="button" class="chip" data-blank="'+path+'">Leave blank</button>';
+  return ""}
+ function note(key,inner){return '<div class="note" data-n="'+key+'"'+(inner?' data-f="1"':'')+'>'+inner+'</div>'}
+ function rowNote(i){
+  if(stepper){var col=vcols[0];return note("r."+i,bits("r."+i+"."+col.key,R.rows[i][col.key],""))}
+  var named=vcols.length>1,h="";vcols.forEach(function(col){h+=bits("r."+i+"."+col.key,R.rows[i][col.key],named?col.label:"")});
+  return note("r."+i,h)}
+ function sub(path,x){var st=stateOf(x);
+  if(st==="blank")return '<span class="st" data-s="'+path+'">Left blank</span>';
+  if(st==="changed"&&x.o.v!==null)return '<span class="st" data-s="'+path+'">Was '+esc(x.o.v===""?"blank":x.o.v)+'</span>';
   return '<span class="st" data-s="'+path+'"></span>'}
- var h='<header class="bar"><div class="side"><button class="tbtn" data-a="retake">Retake</button></div><h1>Check the sheet</h1><div class="side"></div></header>'+
- '<div class="photo"><div class="psc" id="ph"><img alt="Photo of the sheet" src="'+esc(R.photo)+'"></div><button class="zoom" data-a="zoom" aria-label="Open the photo full screen">Zoom</button></div>'+
+ function track(col){if(col.key===lab)return "minmax(64px,1.3fr)";var t=col.type;return t==="check"?"44px":t==="time"?"minmax(104px,1fr)":t==="date"?"minmax(140px,1fr)":isNum(col)?"minmax(56px,1fr)":"minmax(64px,1.5fr)"}
+ function trackMin(tr){var m=tr.match(/(\d+)px/);return m?+m[1]:0}
+ // top
+ var h='<header class="bar"><div class="side"><button class="tbtn" data-a="retake">Retake</button></div><h1 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(sh.name)+'</h1><div class="side"></div></header>'+
+ '<div class="photo rph'+(R.zoom?" z":"")+'"><div class="psc" id="ph">'+R.photos.map(function(u,i){return '<img alt="Photo of the sheet'+(R.photos.length>1?", page "+(i+1):"")+'" src="'+esc(u)+'">'}).join("")+'</div><button class="zoom" data-a="zoom" aria-label="'+(R.zoom?"Zoom out":"Zoom in on the photo")+'">'+(R.zoom?"Done":"Zoom")+'</button></div>'+
  '<main class="wrap rv">';
- if(R.isNew)h+='<div class="callout"><p style="margin:0 0 12px;font-weight:600">New kind of sheet. Clipboard will remember it.</p><label><span class="lbl">Sheet name</span><input class="in" data-a="name" value="'+esc(R.name)+'" autocomplete="off"></label></div>';
- else h+='<p class="sname">'+esc(sh.name)+'</p>';
- if(R.dup>0&&R.date===R.entry.date)h+='<p class="dup">'+esc(R.entry.location)+' already sent a '+esc(sh.name)+' for '+fmtDate(R.date)+'. If you send this, both will count.</p>';
- h+='<div class="daterow"><span class="d num">'+fmtDate(R.date,true)+'</span><span class="muted">'+esc(R.entry.location)+'</span><span style="flex:1"></span><label class="tbtn chg">Change<input type="date" data-a="date" value="'+esc(R.date)+'" aria-label="Change date"></label></div>';
- if(!R.entry.dateOnSheet&&!R.dateOk)h+='<p class="st" data-f="1" style="margin:0 0 4px"><span class="dot"></span>No date on the sheet, so this is today.<button type="button" class="chip" data-a="dateok">Date is right</button></p>';
- if(sh.fields&&sh.fields.length){h+='<div class="card">'+sh.fields.map(function(f){var x=R.header[f.key],p="h."+f.key;return '<div class="fld cell"><label><span class="lbl">'+esc(f.label)+'</span>'+inputFor(p,f,x,f.label)+'</label>'+status(p,x)+'</div>'}).join("")+'</div>'}
- h+='<div class="card" id="rows">';
- R.rows.forEach(function(r,i){
-  var label=lab?r[lab].v:"Row "+(i+1);
-  if(stepper){var col=vcols[0],x=r[col.key],p="r."+i+"."+col.key;
-   h+='<div class="step"><div class="lab"><b>'+esc(label)+'</b>'+status(p,x)+(free?'<button class="link small" style="min-height:32px;padding:0" data-rm="'+i+'">Remove</button>':'')+'</div><button class="sb" data-step="-1" data-for="'+p+'" aria-label="One less for '+esc(label)+'">'+I.minus+'</button>'+inputFor(p,col,x,col.label+", "+label,"v")+'<button class="sb" data-step="1" data-for="'+p+'" aria-label="One more for '+esc(label)+'">'+I.plus+'</button></div>';
-  }else{
-   h+='<div class="blk"><div class="blkh"><b>'+esc(label)+'</b>'+(free?'<button class="link small" data-rm="'+i+'">Remove</button>':'')+'</div><div class="grid">'+vcols.map(function(col){var x=r[col.key],p="r."+i+"."+col.key;return '<div class="cell"><label><span class="lbl">'+esc(col.label)+'</span>'+inputFor(p,col,x,col.label+", "+label)+'</label>'+status(p,x)+'</div>'}).join("")+'</div></div>';
-  }
- });
- h+='</div>'+(free?'<p style="margin:8px 0 0"><button class="link" data-a="addrow">Add row</button></p>':'')+'<div class="card"><div class="fld"><label><span class="lbl">Your name</span><input class="in" id="by" data-a="by" value="'+esc(R.by)+'" autocomplete="name"></label></div></div></main>'+
- '<div class="bbar"><div class="in2"><div class="tot num" id="tot"></div><button class="btn" id="confirm">I confirm this sheet</button></div></div>';
+ h+='<div class="dl"><label class="tbtn chg num">'+fmtDate(R.date,true)+'<input type="date" data-a="date" value="'+esc(R.date)+'" aria-label="Date '+fmtDate(R.date,true)+'. Change"></label><button class="tbtn" data-a="loc" aria-label="Location '+esc(R.location)+'. Change">'+esc(R.location)+'</button></div>';
+ if(R.isNew)h+='<p class="newk muted">New kind of sheet. Clipboard will remember it.</p>';
+ if(R.dup>0)h+='<p class="dup">'+esc(R.entry.location)+' already sent a '+esc(sh.name)+' for '+fmtDate(R.entry.date)+'. If you send this, both will count.</p>';
+ if(R.sheetLoc&&!R.locOk)h+='<div class="ntc" data-f="1"><span>The sheet says '+esc(R.sheetLoc)+'. You picked '+esc(R.entry.location)+'.</span><div class="acts2"><button type="button" class="chip" data-a="locuse">Use '+esc(R.sheetLoc)+'</button><button type="button" class="chip" data-a="lockeep">Keep '+esc(R.entry.location)+'</button></div></div>';
+ if(dateNeeds(R))h+='<div class="ntc" data-f="1"><span>'+(R.entry.dateOnSheet?esc(R.dateWhy):"No date on the sheet, so this is today.")+'</span><div class="acts2"><button type="button" class="chip" data-a="dateok">Date is right</button></div></div>';
+  // rows
+ if(stepper){
+  h+='<div class="card" id="rows">';
+  R.rows.forEach(function(r,i){var col=vcols[0],x=r[col.key],p="r."+i+"."+col.key,label=rowName(i);
+   h+='<div class="step" data-r="'+i+'"><div class="sl"><div class="lab"><b>'+esc(label)+'</b>'+sub(p,x)+'</div>'+(free?'<button class="rm" data-rm="'+i+'" aria-label="Remove '+esc(label)+'">'+XI+'</button>':'')+'<button class="sb" data-step="-1" data-for="'+p+'" aria-label="One less for '+esc(label)+'">'+I.minus+'</button>'+inputFor(p,col,x,col.label+", "+label,"v")+'<button class="sb" data-step="1" data-for="'+p+'" aria-label="One more for '+esc(label)+'">'+I.plus+'</button></div>'+rowNote(i)+'</div>';
+  });
+  h+='</div>';
+ }else{
+  var cols=lab?[sh.columns[0]].concat(vcols):vcols,tr=cols.map(track);if(free)tr.push("44px");
+  var minW=tr.reduce(function(a,t){return a+trackMin(t)},0)+4*(tr.length-1)+16;
+  h+='<div class="card tc" id="rows"><div class="tsc"><div class="tg" style="min-width:'+minW+'px;--gc:'+tr.join(" ")+'">'+
+   '<div class="gh" aria-hidden="true">'+cols.map(function(col){return '<span'+(isNum(col)?' class="r"':'')+'>'+(col.key===lab?"":esc(col.label))+'</span>'}).join("")+(free?'<span></span>':'')+'</div>';
+  R.rows.forEach(function(r,i){var name=lab?r[lab].v:"row "+(i+1);
+   h+='<div class="gr" data-r="'+i+'"><div class="gl">'+(lab?'<span class="rl">'+esc(r[lab].v)+'</span>':'')+
+    vcols.map(function(col){return inputFor("r."+i+"."+col.key,col,r[col.key],col.label+", "+name,"gi")}).join("")+
+    (free?'<button class="rm" data-rm="'+i+'" aria-label="Remove row '+(i+1)+'">'+XI+'</button>':'')+'</div>'+rowNote(i)+'</div>';
+  });
+  h+='</div></div></div>';
+ }
+ if(R.skipped>0)h+='<p class="newk">'+R.skipped+(R.skipped===1?" handwritten row below the printed rows was not read.":" handwritten rows below the printed rows were not read.")+'</p>';
+ if(free)h+='<p class="more"><button class="link" data-a="addrow">Add row</button>'+(R.pages<5?'<button class="link" data-a="addpage"'+(R.addingPage?' disabled':'')+'>'+(R.addingPage?"Reading the page…":"Add another page")+'</button>':'')+'</p>';
+ if(sh.fields&&sh.fields.length){h+='<div class="card">'+sh.fields.map(function(f){var x=R.header[f.key],p="h."+f.key;return '<div class="fld"><label><span class="lbl">'+esc(f.label)+'</span>'+inputFor(p,f,x,f.label)+'</label>'+sub(p,x)+note(p,bits(p,x,"")).replace('class="note"','class="note" style="padding:8px 0 0"')+'</div>'}).join("")+'</div>'}
+ h+='<div class="card"><div class="fld"><label><span class="lbl">Your name</span><input class="in" id="by" data-a="by" value="'+esc(R.by)+'" autocomplete="name"></label></div></div></main>'+
+ '<div class="bbar"><p class="wt" id="wt"></p><div class="in2"><div class="tot num" id="tot"></div><button class="btn" id="confirm">I confirm this sheet</button></div></div>';
  app.innerHTML=h;
  updateBar();
+ var ph=document.getElementById("ph");
+ function rerender(){var sy=window.scrollY,tl=app.querySelector(".tsc"),sl=tl?tl.scrollLeft:0;renderReview(id);window.scrollTo(0,sy);var t2=app.querySelector(".tsc");if(t2)t2.scrollLeft=sl}
  app.onclick=function(e){
+  if(e.target.closest("#ph")&&!R.zoom){var rc=ph.getBoundingClientRect();return zoomIn((e.clientX-rc.left+ph.scrollLeft)/ph.scrollWidth,(e.clientY-rc.top+ph.scrollTop)/ph.scrollHeight)}
   var b=e.target.closest("button");if(!b)return;
   if(b.dataset.a==="retake"){api("DELETE","/api/entries/"+encodeURIComponent(R.entry.id)).catch(function(){});S.draft=null;go("#/")}
-  else if(b.dataset.a==="zoom")openViewer(R.photo);
-  else if(b.dataset.a==="dateok"){R.dateOk=true;b.parentNode.remove();updateBar()}
+  else if(b.dataset.a==="zoom"){if(R.zoom)zoomOut();else zoomIn(.5,ph.scrollHeight?(ph.scrollTop+ph.clientHeight/2)/ph.scrollHeight:.5)}
+  else if(b.dataset.a==="dateok"){R.dateOk=true;rerender()}
+  else if(b.dataset.a==="locuse"){R.location=R.sheetLoc;R.locOk=true;rerender()}
+  else if(b.dataset.a==="lockeep"){R.locOk=true;rerender()}
+  else if(b.dataset.a==="loc")openLocations(function(l){R.location=l;R.locOk=true;rerender()},R.location);
   else if(b.dataset.step){var x=get(b.dataset.for),n=Math.max(0,(parseInt(x.v,10)||0)+(+b.dataset.step));x.v=String(n);x.seen=true;refreshCell(b.dataset.for)}
   else if(b.dataset.blank){var y=get(b.dataset.blank);y.blank=true;y.v="";refreshCell(b.dataset.blank)}
   else if(b.dataset.ok){var z=get(b.dataset.ok);z.seen=true;refreshCell(b.dataset.ok)}
-  else if(b.dataset.rm){R.rows.splice(+b.dataset.rm,1);renderReview(id)}
-  else if(b.dataset.a==="addrow"){var o={};sh.columns.forEach(function(col){o[col.key]=cs(null);o[col.key].o={v:"",sure:true}});R.rows.push(o);var sy=window.scrollY;renderReview(id);window.scrollTo(0,sy+200)}
+  else if(b.dataset.rm){R.rows.splice(+b.dataset.rm,1);rerender()}
+  else if(b.dataset.a==="addrow"){var o=rowOf(sh,null);for(var k in o)o[k].o={v:"",sure:true};R.rows.push(o);var sy=window.scrollY;renderReview(id);window.scrollTo(0,sy+64)}
+  else if(b.dataset.a==="addpage")addPage();
   else if(b.id==="confirm"){if(left(R)>0)nextFlag();else confirmSheet()}
  };
  app.oninput=function(e){var t=e.target;
-  if(t.dataset.a==="name"){R.name=t.value;return}
   if(t.dataset.a==="by"){R.by=t.value.trim();updateBar();return}
   if(t.dataset.a==="date")return;
   var p=t.dataset.p;if(!p)return;var x=get(p);
   x.v=t.type==="checkbox"?(t.checked?"yes":""):t.value.trim();x.seen=true;refreshCell(p,true)};
- app.onchange=function(e){var t=e.target;if(t.dataset.a==="date"){if(t.value){R.date=t.value;R.dateOk=true;var sy=window.scrollY;renderReview(id);window.scrollTo(0,sy)}return}app.oninput(e)};
+ app.onchange=function(e){var t=e.target;if(t.dataset.a==="date"){if(t.value){R.date=t.value;R.dateOk=true;rerender()}return}app.oninput(e)};
+ // photo: zoom in place and drag with a mouse
+ function zoomIn(fx,fy){R.zoom=true;ph.parentNode.classList.add("z");setZoomBtn();
+  ph.scrollLeft=fx*ph.scrollWidth-ph.clientWidth/2;ph.scrollTop=fy*ph.scrollHeight-ph.clientHeight/2}
+ function zoomOut(){R.zoom=false;ph.parentNode.classList.remove("z");setZoomBtn();ph.scrollLeft=0;syncPhoto()}
+ function setZoomBtn(){var zb=app.querySelector('[data-a="zoom"]');zb.textContent=R.zoom?"Done":"Zoom";zb.setAttribute("aria-label",R.zoom?"Zoom out":"Zoom in on the photo")}
+ R.zoomOut=zoomOut;
+ var drag=null;
+ ph.onpointerdown=function(e){if(!R.zoom||e.pointerType!=="mouse")return;drag={x:e.clientX,y:e.clientY,l:ph.scrollLeft,t:ph.scrollTop};e.preventDefault()};
+ window.onpointermove=function(e){if(drag){ph.scrollLeft=drag.l-(e.clientX-drag.x);ph.scrollTop=drag.t-(e.clientY-drag.y)}};
+ window.onpointerup=function(){drag=null};
+ Array.prototype.forEach.call(ph.querySelectorAll("img"),function(im){im.draggable=false;im.addEventListener("load",function(){if(!R.zoom)syncPhoto()})});
  syncPhoto();
  function get(p){var a=p.split(".");return a[0]==="h"?R.header[a[1]]:R.rows[+a[1]][a.slice(2).join(".")]}
  function refreshCell(p,typing){
   var x=get(p),st=stateOf(x),inp=app.querySelector('[data-p="'+p+'"]');
-  if(inp){if(!typing&&inp.type!=="checkbox")inp.value=x.v;inp.classList.toggle("unres",st==="unres");inp.classList.toggle("changed",st==="changed");inp.placeholder=st==="unres"?"?":""}
+  if(inp){if(!typing&&inp.type!=="checkbox")inp.value=x.v;inp.classList.toggle("unres",st==="unres");inp.classList.toggle("chk",st==="check");inp.classList.toggle("changed",st==="changed");inp.placeholder=st==="unres"?"?":""}
   var s=app.querySelector('[data-s="'+p+'"]');
-  if(s){var tmp=document.createElement("div");tmp.innerHTML=status(p,x);s.replaceWith(tmp.firstChild)}
+  if(s){var tmp=document.createElement("div");tmp.innerHTML=sub(p,x);s.replaceWith(tmp.firstChild)}
+  var a=p.split("."),nk=a[0]==="h"?p:"r."+a[1],nn=app.querySelector('[data-n="'+nk+'"]');
+  if(nn){var t2=document.createElement("div");t2.innerHTML=a[0]==="h"?note(p,bits(p,x,"")).replace('class="note"','class="note" style="padding:8px 0 0"'):rowNote(+a[1]);nn.replaceWith(t2.firstChild)}
   updateBar();
  }
+ function addPage(){
+  if(MOCK)return sendPage(null);
+  var f=document.createElement("input");f.type="file";f.accept="image/*";f.setAttribute("capture","environment");
+  f.onchange=function(){var file=f.files&&f.files[0];if(!file)return;R.addingPage=true;rerender();shrink(file).then(sendPage,function(er){R.addingPage=false;rerender();toast(er.message)})};
+  f.click();
+ }
+ function sendPage(blob){
+  R.addingPage=true;rerender();
+  api("POST","/api/entries/"+encodeURIComponent(R.entry.id)+"/pages"+(blob?"":"?sample=bale"),blob,blob?"image/jpeg":null).then(function(res){
+   R.addingPage=false;var n=+res.added||0,rows=(res.entry&&res.entry.rows)||[];
+   if(n>0)rows.slice(-n).forEach(function(r){R.rows.push(rowOf(sh,r))});
+   R.pages=(res.entry&&res.entry.pages)||R.pages+1;
+   R.photos.push(blob?URL.createObjectURL(blob):pageUrl(R.entry.id,R.pages));
+   if(S.draft===R&&route()[1]===id)rerender();
+   toast(n===1?"1 row added from the new page.":n+" rows added from the new page.");
+  },function(er){R.addingPage=false;if(S.draft===R&&route()[1]===id)rerender();toast(er.message)});
+ }
 }
+function dateNeeds(R){return !R.dateOk&&(!R.entry.dateOnSheet||!!R.dateWhy)}
 function liveTotal(R){var mc=mainCol(R.sheet);if(!mc)return null;var t=0;R.rows.forEach(function(r){t+=parseFloat(r[mc]&&r[mc].v)||0});return Math.round(t*100)/100}
-function left(R){var n=0;allCells(R).forEach(function(x){var st=stateOf(x);if(st==="unres"||st==="check")n++});return n+(R.by?0:1)+(R.entry.dateOnSheet||R.dateOk?0:1)}
+function unreadMain(R){var mc=mainCol(R.sheet),n=0;if(mc)R.rows.forEach(function(r){if(r[mc]&&stateOf(r[mc])==="unres")n++});return n}
+function left(R){var n=0;allCells(R).forEach(function(x){var st=stateOf(x);if(st==="unres"||st==="check")n++});return n+(R.by?0:1)+(dateNeeds(R)?1:0)+(R.sheetLoc&&!R.locOk?1:0)}
 function nextFlag(){
+ var R=S.draft;if(R.zoom&&R.zoomOut)R.zoomOut();
  var el=app.querySelector("[data-f]");
- if(el){var box=el.closest(".step,.blk,.fld")||el;box.scrollIntoView({block:"center",behavior:"smooth"});box.classList.remove("flash");void box.offsetWidth;box.classList.add("flash");return}
- var by=document.getElementById("by");if(by){by.scrollIntoView({block:"center"});by.focus()}
+ var box=el?el.closest(".step,.gr,.fld,.ntc")||el:document.getElementById("by").closest(".fld");
+ box.scrollIntoView({block:"start",behavior:"smooth"});
+ var sc=box.closest(".tsc"),inp=box.querySelector(".chk,.unres");
+ if(sc&&inp){var first=box.querySelector(".gl>:first-child"),fw=first?first.offsetWidth:0,l=inp.offsetLeft-sc.scrollLeft;if(l<fw||l+inp.offsetWidth>sc.clientWidth)sc.scrollLeft=Math.max(0,inp.offsetLeft-fw-8)}
+ box.classList.remove("flash");void box.offsetWidth;box.classList.add("flash");
 }
-function syncPhoto(){var p=document.getElementById("ph");if(!p)return;var max=document.documentElement.scrollHeight-window.innerHeight;p.scrollTop=(p.scrollHeight-p.clientHeight)*(max>0?Math.min(1,window.scrollY/max):0)}
+function syncPhoto(){var p=document.getElementById("ph");if(!p||(S.draft&&S.draft.zoom))return;var max=document.documentElement.scrollHeight-window.innerHeight;p.scrollTop=(p.scrollHeight-p.clientHeight)*(max>0?Math.min(1,window.scrollY/max):0)}
 window.addEventListener("scroll",syncPhoto,{passive:true});
 function updateBar(){
- var R=S.draft,t=liveTotal(R),n=left(R),k=R.rows.length,rows=R.sheet.rowLabels?"":'<span class="small muted" style="display:block">'+k+(k===1?" row":" rows")+'</span>';
- document.getElementById("tot").innerHTML=(t!=null?'<span class="small muted">'+esc(mainLabel(R.sheet))+'</span> <b>'+fmtNum(t)+'</b>':'')+rows;
- document.getElementById("confirm").textContent=n?"Check next, "+n+" left":"I confirm as "+R.by+", "+R.entry.location;
+ var R=S.draft,t=liveTotal(R),n=left(R),k=R.rows.length,u=unreadMain(R),rows=R.sheet.rowLabels?"":'<span class="small muted" style="display:block">'+k+(k===1?" row":" rows")+'</span>';
+ document.getElementById("tot").innerHTML=(t!=null?'<span class="small muted" style="display:block">'+esc(mainLabel(R.sheet))+'</span><b>'+fmtNum(t)+'</b>'+(u?' <span class="small">so far</span>':''):'')+rows;
+ var wt=document.getElementById("wt");
+ if(R.written!=null&&t!=null){var ok=Math.abs(R.written-t)<0.005;wt.className="wt"+(ok?" muted":"");wt.textContent=ok?"Matches the total written on the sheet.":"The sheet says "+fmtNum(R.written)+". These rows add up to "+fmtNum(t)+"."}
+ else wt.textContent="";
+ document.getElementById("confirm").textContent=n?"Check next, "+n+" left":"I confirm as "+R.by+", "+R.location;
 }
-function confirmSheet(){
+function confirmSheet(again){
  var R=S.draft,b=document.getElementById("confirm");
  LS.set("cb.by",R.by);b.disabled=true;b.textContent="Sending…";
  var header={};for(var k in R.header)header[k]=R.header[k].v;
  var rows=R.rows.map(function(r){var o={};for(var k in r)o[k]=r[k].v;return o});
- var body={date:R.date,location:R.entry.location,by:R.by,header:header,rows:rows};if(R.isNew)body.name=(R.name||"").trim()||R.sheet.name;
+ var body={date:R.date,location:R.location,by:R.by,header:header,rows:rows};if(again)body.again=true;
  api("POST","/api/entries/"+encodeURIComponent(R.entry.id)+"/confirm",body).then(function(res){
   var sh=res.sheet||R.sheet,tot=res.entry&&res.entry.total!=null?res.entry.total:liveTotal(R);
-  S.banner="Sent. "+sh.name+", "+R.entry.location+", "+fmtDate(R.date)+"."+(tot!=null?" "+mainLabel(sh)+" "+fmtNum(tot)+".":"");
+  S.banner="Sent. "+sh.name+", "+R.location+", "+fmtDate(R.date)+"."+(tot!=null?" "+mainLabel(sh)+" "+fmtNum(tot)+".":"");
   S.draft=null;S.state=null;go("#/");
- },function(e){toast(e.message);b.disabled=false;updateBar()});
+ },function(e){b.disabled=false;updateBar();
+  if(e.status===409&&e.body&&e.body.duplicate){
+   openSheet('<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dq"><p>'+esc(e.message)+'</p><p id="dq" style="font-weight:600">Send this one too?</p><button class="btn" data-a="again">Send it too</button><button class="btn2" data-a="close">Cancel</button></div>',
+    function(ev){var x=ev.target.closest("button");if(!x)return;closeOverlay();if(x.dataset.a==="again")confirmSheet(true)},true);
+  }else toast(e.message)});
 }
 
 /* ---------- data ---------- */
