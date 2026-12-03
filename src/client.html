@@ -258,6 +258,7 @@ td:first-child{white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* charts */
 h2.first{margin-top:24px}
+h2.ld{font-size:15px;line-height:20px;color:var(--muted);margin:20px 0 8px}
 .glance{margin-top:var(--space-4)}
 .glance svg{display:block;max-width:100%;height:auto;overflow:visible;margin-top:8px}
 .glance text{font-size:13px;fill:var(--muted);font-variant-numeric:tabular-nums}
@@ -452,7 +453,7 @@ function openSheet(html,onClick,mid){
 // The location picker is the phone's own dropdown. Its last choice adds a location.
 function locSelect(cur,cls){
  var ls=((S.state&&S.state.locations)||[]).slice();if(cur&&ls.indexOf(cur)<0)ls.push(cur);ls.sort(function(a,b){return a.localeCompare(b)});
- return '<label class="tbtn chg'+(cls?' '+cls:'')+'">'+I.pin+'<span>'+esc(cur||"Choose location")+'</span>'+I.dn+'<select data-a="locsel" aria-label="Location'+(cur?', '+esc(cur):'')+'">'+(cur?'':'<option value="" selected disabled>Choose location</option>')+
+ return '<label class="tbtn chg'+(cls?' '+cls:'')+'">'+I.pin+'<span>'+esc(cur||"Pick store")+'</span>'+I.dn+'<select data-a="locsel" aria-label="Location'+(cur?', '+esc(cur):'')+'">'+(cur?'':'<option value="" selected disabled>Pick store</option>')+
   ls.map(function(l){return '<option'+(l===cur?' selected':'')+'>'+esc(l)+'</option>'}).join("")+'<option value="">Add a location…</option></select></label>'}
 function pickLoc(sel,cur,done){if(sel.selectedIndex===sel.options.length-1){sel.value=cur||"";return addLocation(done)}done(sel.value)}
 function addLocation(done){
@@ -462,7 +463,7 @@ function addLocation(done){
  f.addEventListener("submit",function(e){e.preventDefault();var n=f.n.value.trim();if(!n)return;
   api("POST","/api/locations",{name:n}).then(function(r){S.state.locations=r.locations;closeOverlay();done(r.locations.filter(function(x){return x.toLowerCase()===n.toLowerCase()})[0]||n)},function(er){toast(er.message)})});
 }
-function needLoc(){var x=app.querySelector('select[data-a="locsel"]');toast("Choose your location first.");if(x){x.focus();try{x.showPicker()}catch(er){}}}
+function needLoc(){var x=app.querySelector('select[data-a="locsel"]');toast("Pick your store first.");if(x){x.focus();try{x.showPicker()}catch(er){}}}
 function openSamples(){
  openSheet('<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st"><div class="hd"><h3 id="st">Example sheets</h3><button class="tbtn" data-a="close" aria-label="Close">'+I.x+'</button></div><div class="list">'+
   S.state.samples.map(function(s){return '<button class="row" data-s="'+esc(s.id)+'"><span class="ti">'+I.doc+'</span><span class="t">'+esc(s.name)+'</span>'+I.chev+'</button>'}).join("")+'</div></div>',
@@ -641,7 +642,7 @@ function renderReview(id){
  if(R.skipped>0)h+='<p class="newk">'+(R.skipped===1?"1 row was written in below the printed rows. Snap It did not read it, so it is":R.skipped+" rows were written in below the printed rows. Snap It did not read them, so they are")+' not in this sheet.</p>';
  if(free)h+='<p class="more"><button class="btn2" data-a="addrow">'+I.plus+'Add row</button>'+(R.pages<5?'<button class="btn2" data-a="addpage"'+(R.addingPage?' disabled':'')+'>'+(R.addingPage?"Reading the page…":I.cam+"Add a page")+'</button>':'')+'</p>';
  if(sh.fields&&sh.fields.length){h+='<div class="card">'+sh.fields.map(function(f){var x=R.header[f.key],p="h."+f.key;return '<div class="fld"><label><span class="lbl">'+esc(f.label)+'</span>'+inputFor(p,f,x,f.label)+'</label>'+sub(p,x)+note(p,bits(p,x,"")).replace('class="note"','class="note" style="padding:8px 0 0"')+'</div>'}).join("")+'</div>'}
- h+='<div class="card"><div class="fld"><label><span class="lbl">Your name</span><input class="in" id="by" data-a="by" value="'+esc(R.by)+'" autocomplete="name"></label></div></div></main>'+
+ h+='<div class="card"><div class="fld"><label><span class="lbl">Your name (who is sending)</span><input class="in'+(R.by?'':' chk')+'" id="by" data-a="by" value="'+esc(R.by)+'" autocomplete="name"></label></div></div></main>'+
  '<div class="bbar"><p class="wt" id="wt"></p><div class="in2"><div class="tot num" id="tot"></div><button class="btn" id="confirm">I confirm this sheet</button></div></div>';
  app.innerHTML=h;
  updateBar();
@@ -670,7 +671,7 @@ function renderReview(id){
   else if(b.id==="confirm"){if(left(R)>0)nextFlag();else confirmSheet()}
  };
  app.oninput=function(e){var t=e.target;
-  if(t.dataset.a==="by"){R.by=t.value.trim();updateBar();return}
+  if(t.dataset.a==="by"){R.by=t.value.trim();t.classList.toggle("chk",!R.by);updateBar();return}
   if(t.dataset.a==="date")return;
   var p=t.dataset.p;if(!p)return;var x=get(p);
   x.v=t.type==="checkbox"?(t.checked?"yes":""):t.value.trim();x.seen=true;refreshCell(p,true)};
@@ -810,9 +811,9 @@ function drawGlance(){
    var y0=k*rh+top,yb=y0+ph;function Y(v){return yb-(mx?v/mx:0)*ph}
    s+=tx(0,y0+ph/2+4.5,fit(L.name,nameW-12),"gn");
    var d="",pen=false,lst=-1,pk=-1;
-   L.vals.forEach(function(v,i){if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);pen=true;lst=i;if(pk<0||v>=L.vals[pk])pk=i});
+   L.vals.forEach(function(v,i){if(v==null)return;d+=(pen?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);pen=true;lst=i;if(pk<0||v>=L.vals[pk])pk=i});
    s+='<path d="'+d+'" class="gl"/>';
-   L.vals.forEach(function(v,i){if(v!=null&&(i===0||L.vals[i-1]==null)&&(i===n-1||L.vals[i+1]==null)&&i!==pk&&i!==lst)s+=dot(X(i),Y(v),2)});
+   L.vals.forEach(function(v,i){if(v!=null&&i!==pk&&i!==lst)s+=dot(X(i),Y(v),1.5)});
    var lv=fmtNum(L.vals[lst]),lx=X(lst)+5,ly=Y(L.vals[lst])+4.5,lb=[lx,ly-11,lx+tw(lv,true),ly+3];
    s+=dot(X(lst),Y(L.vals[lst]),2)+tx(lx,ly,lv,"gv");
    if(pk!==lst){var pv=fmtNum(L.vals[pk]),pw=tw(pv),px=X(pk),py=Y(L.vals[pk])-5,pl=Math.max(x0-4,Math.min(px-pw/2,x1-pw));
@@ -824,7 +825,7 @@ function drawGlance(){
  if(m.usual){
   var u=m.usual,nu=u.length,slot=W/nu,bw=Math.max(2,Math.min(8,slot*0.35)),ut=18,bh=72,UH=ut+bh+20,umx=0,upk=0;
   u.forEach(function(b,i){if(b.v>umx){umx=b.v;upk=i}});
-  var pkTxt=fmtNum(r1(u[upk].v)),sent="The average of "+m.n+" sheets from every location. Highest at "+u[upk].l+", "+pkTxt+".";
+  var pkTxt=fmtNum(r1(u[upk].v)),sent="The average of "+m.n+" sheets from every location.";
   var us=svgOpen(W,UH,sent);
   function C(i){return (i+0.5)*slot}
   u.forEach(function(b,i){var bhh=umx?b.v/umx*bh:0;if(bhh>0)us+='<rect x="'+(C(i)-bw/2).toFixed(1)+'" y="'+(ut+bh-bhh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bhh.toFixed(1)+'" class="gd"/>'});
@@ -835,6 +836,8 @@ function drawGlance(){
   placed.forEach(function(p){us+=tx(p.l,UH-4,u[p.i].l,"","start")});
   h+='<p class="ct">A usual day</p><p class="cs">'+esc(sent)+'</p>'+us+'</svg>';
  }
+ var quiet=m.locs.filter(function(L){return !L.count}).map(function(L){return L.name});
+ if(m.lines){if(quiet.length)h+='<p class="cs" style="margin-top:20px">No sheets in these 14 days from '+esc(quiet.join(", "))+'.</p>';box.innerHTML=h;return}
  var gr=22,gt=20,GH=gt+m.locs.length*gr+16,parts=m.locs.map(function(L){var k=L.sent.filter(Boolean).length;return L.name+" "+(k===1?"on 1 day":"on "+k+" days")});
  var gl=svgOpen(W,GH,"Sheets sent in the 14 days to "+dShort(last)+". "+parts.join(", ")+".");
  m.days.forEach(function(ds,i){gl+=tx(X(i),12,DN[new Date(ds+"T00:00:00Z").getUTCDay()].charAt(0),"","middle")});
@@ -844,20 +847,11 @@ function drawGlance(){
 }
 var glanceT=null;
 window.addEventListener("resize",function(){clearTimeout(glanceT);glanceT=setTimeout(drawGlance,100)});
-// Exact totals for each day and location, newest day first.
-function pivot(sh,en){
- var mc=mainCol(sh),days=[],locs=[],v={},sum={};if(!mc)return "";
- en.forEach(function(x){if(x.total==null||!x.date)return;if(days.indexOf(x.date)<0)days.push(x.date);if(locs.indexOf(x.location)<0)locs.push(x.location);var k=x.date+"|"+x.location;v[k]=(v[k]||0)+x.total;sum[x.location]=(sum[x.location]||0)+x.total});
- if(!days.length)return "";
- days.sort().reverse();locs.sort(function(a,b){return sum[b]-sum[a]||a.localeCompare(b)});
- return '<p class="ct">By day and location</p><div class="tsc pvw"><table class="pv"><thead><tr><th scope="col">Date</th>'+locs.map(function(l){return '<th scope="col" class="r" title="'+esc(l)+'"><span>'+esc(l)+'</span></th>'}).join("")+'</tr></thead><tbody>'+
-  days.slice(0,31).map(function(d){return '<tr><td class="num">'+fmtDate(d)+'</td>'+locs.map(function(l){var n=v[d+"|"+l];return '<td class="r num">'+(n==null?"":fmtNum(n))+'</td>'}).join("")+'</tr>'}).join("")+'</tbody></table></div>';
-}
 // One line of the log: which sheet, who sent it and when, what they fixed, and whether it was removed.
 function logRow(x,mc){
  var off=x.status==="removed",who=off?'Removed by '+esc(x.removedBy||"someone")+(x.removedAt?' on '+fmtDate(isoLocalDate(x.removedAt)):'')+'.'
   :'Sent by '+esc(x.by||"someone")+(x.at?(isoLocalDate(x.at)===x.date?'':' on '+fmtDate(isoLocalDate(x.at)))+' at '+fmtTime(x.at):'')+'.'+(x.changes?' '+x.changes+' fixed by hand.':'');
- return '<button class="row'+(off?' off':'')+'" data-e="'+esc(x.id)+'"><span class="t"><b class="num">'+fmtDate(x.date)+', '+esc(x.location)+'</b><span class="small muted num">'+who+'</span></span>'+(mc&&x.total!=null?'<span class="num n">'+fmtNum(x.total)+'</span>':'')+I.chev+'</button>';
+ return '<button class="row'+(off?' off':'')+'" data-e="'+esc(x.id)+'"><span class="t"><b>'+esc(x.location)+'</b><span class="small muted num">'+who+'</span></span>'+(mc&&x.total!=null?'<span class="num n">'+fmtNum(x.total)+'</span>':'')+I.chev+'</button>';
 }
 // Each sheet has two pages: Data shows the numbers, Log shows who sent what.
 function renderData(id,log,d0){
@@ -867,11 +861,12 @@ function renderData(id,log,d0){
   var h=topbar(sh.name,"")+'<main class="wrap hasbar"><nav class="seg" aria-label="Pages of this sheet"><a href="'+base+'"'+(log?'':' aria-current="page"')+'>'+I.chart+'Data</a><a href="'+base+'/log"'+(log?' aria-current="page"':'')+'>'+I.clock+'Log</a></nav>';
   if(log){
    var all=en.concat(d.removed||[]).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:String(b.at||"").localeCompare(String(a.at||""))});
-   h+=all.length?'<p class="sub" style="margin:16px 0 8px">Every sheet sent, newest first. Open one to see its photo and what was fixed.</p><div class="list">'+all.map(function(x){return logRow(x,mc)}).join("")+'</div>'
+   var days=[];all.forEach(function(x){var g=days[days.length-1];if(!g||g.d!==x.date)days.push(g={d:x.date,x:[]});g.x.push(x)});
+   h+=all.length?days.map(function(g){return '<h2 class="ld num">'+fmtDate(g.d)+'</h2><div class="list">'+g.x.map(function(x){return logRow(x,mc)}).join("")+'</div>'}).join("")
     :'<div class="empty"><span class="ti">'+I.clock+'</span><b>Nothing sent yet</b>Each sheet shows here once someone sends it.</div>';
   }else if(en.length){
    GL=glanceModel(sh,en);
-   h+=(S.state&&S.state.samples&&S.state.samples.length?'<p class="foot" style="margin:16px 0 0">'+I.info+'<span>Demo. The numbers already here are made up.</span></p>':'')+'<div class="glance" id="glance"></div>'+pivot(sh,en);
+   h+=(S.state&&S.state.samples&&S.state.samples.length?'<p class="foot" style="margin:16px 0 0">'+I.info+'<span>Demo. The numbers already here are made up.</span></p>':'')+'<div class="glance" id="glance"></div>';
   }else h+='<div class="empty"><span class="ti">'+I.chart+'</span><b>No data yet</b>Charts show here once someone sends this sheet.</div>';
   app.innerHTML=h+'</main><div class="bbar"><div class="in2"><button class="btn2" data-a="copy">'+I.link+'Copy live link</button><a class="btn" href="/data/'+encodeURIComponent(sh.id)+'.csv" download>'+I.down+'Download CSV</a></div></div>';
   drawGlance();
