@@ -504,10 +504,12 @@ function pickPhoto(){var f=document.getElementById("file");f.value="";f.click()}
 function renderHome(){
  var st=S.state,l=loc(),b=S.banner;S.banner=null;
  if(MOCK&&Q.get("banner")==="1"&&!render.once){render.once=1;b="Sent. Donor tally, Marion East, Tue, Dec 1. Donors 133."}
- var sheets=st.sheets||[],demo=st.samples&&st.samples.length;
+ var sheets=st.sheets||[],demo=st.samples&&st.samples.length,open=[];
+ try{for(var k=0;k<sessionStorage.length;k++){var key=sessionStorage.key(k);if(/^snapit\.read\./.test(key))open.push(key.slice(12))}}catch(x){}
  app.innerHTML=bar(BRAND,"Snap It",locSelect(l,"locbtn"))+
  '<main class="wrap hasbar">'+(b?'<div class="banner" role="status">'+I.ok+'<span>'+esc(b)+'</span></div>':'')+
- (sheets.length?'<h2 class="first">Sheets</h2><div class="list">'+sheets.map(function(s){return '<button class="row" data-sheet="'+esc(s.id)+'"><span class="ti">'+kindIcon(s)+'</span><span class="t"><b>'+esc(s.name)+'</b><span class="small muted num">'+s.sent+' sent'+(s.lastSent?', last sent '+fmtDate(isoLocalDate(s.lastSent)):'')+'</span></span>'+I.chev+'</button>'}).join("")+'</div>':'')+
+ (open.length?'<h2 class="first">Not sent yet</h2><div class="list">'+open.map(function(id){return '<button class="row" data-draft="'+esc(id)+'"><span class="ti" style="color:var(--amber);background:#FFF8F0">'+I.warn+'</span><span class="t"><b>Finish checking</b><span class="small muted">A sheet you started on this phone</span></span>'+I.chev+'</button>'}).join("")+'</div>':'')+
+ (sheets.length?'<h2'+(open.length?'':' class="first"')+'>Sheets</h2><div class="list">'+sheets.map(function(s){return '<button class="row" data-sheet="'+esc(s.id)+'"><span class="ti">'+kindIcon(s)+'</span><span class="t"><b>'+esc(s.name)+'</b><span class="small muted num">'+s.sent+' sent'+(s.lastSent?', last sent '+fmtDate(isoLocalDate(s.lastSent)):'')+'</span></span>'+I.chev+'</button>'}).join("")+'</div>':'')+
  '<h2'+(sheets.length?'':' class="first"')+'>How it works</h2>'+HOW+
  (demo?'<p class="center" style="margin:8px 0 0"><button class="link" data-a="samples">No sheet handy? Try an example.</button></p>':'')+
  '<p class="foot">'+I.info+'<span>Demo workspace. '+(demo?'The numbers already here are made up. ':'')+'Anyone with this link can see what is sent here. Do not send timesheets or anything with a full name.</span></p></main>'+
@@ -515,7 +517,8 @@ function renderHome(){
  app.onclick=function(e){var t=e.target.closest("button");if(!t)return;
   if(t.dataset.a==="photo"){if(!loc())return needLoc();pickPhoto()}
   else if(t.dataset.a==="samples"){if(!loc())return needLoc();openSamples()}
-  else if(t.dataset.sheet)go("#/sheet/"+encodeURIComponent(t.dataset.sheet))};
+  else if(t.dataset.sheet)go("#/sheet/"+encodeURIComponent(t.dataset.sheet));
+  else if(t.dataset.draft)go("#/review/"+encodeURIComponent(t.dataset.draft))};
  app.oninput=null;app.onchange=function(e){var t=e.target;if(t.dataset.a==="locsel")pickLoc(t,l,function(n){LS.set("snapit.location",n);render()})};
 }
 document.getElementById("file").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];if(f)startRead(f,null)});
@@ -566,8 +569,8 @@ function prepDraft(d,src){
 function rowOf(sh,r){var o={};sh.columns.forEach(function(col){o[col.key]=cs(r&&r[col.key])});return o}
 function stateOf(x){
  if(x.o.v===null)return x.blank||x.v!==""?(x.v!==""?"changed":"blank"):"unres";
- if(x.v!==x.o.v)return "changed";
  if(!x.o.sure&&!x.seen)return "check";
+ if(x.v!==x.o.v)return "changed";
  return "ok";
 }
 function allCells(R){var a=[];for(var k in R.header)a.push(R.header[k]);var lab=R.sheet.rowLabels?R.sheet.columns[0].key:null;R.rows.forEach(function(r){for(var k in r)if(k!==lab)a.push(r[k])});return a}
@@ -575,7 +578,7 @@ function renderReview(id){
  if(!S.draft||S.draft.entry.id!==id){
   app.onclick=null;app.innerHTML='<div class="reading"><div class="spin" aria-hidden="true"></div></div>';
   api("GET","/api/entries/"+encodeURIComponent(id)).then(function(d){
-   if(!d||!d.entry||d.entry.status!=="draft")return go("#/");
+   if(!d||!d.entry||d.entry.status!=="draft"){forget(id);return go("#/")}
    var kept={};try{kept=JSON.parse(sessionStorage.getItem("snapit.read."+id))||{}}catch(x){}
    S.draft=prepDraft({entry:d.entry,sheet:d.sheet,isNew:d.sheet.id==null,duplicates:kept.duplicates||0,writtenTotal:kept.writtenTotal,sheetLocation:kept.sheetLocation,dateWhy:kept.dateWhy,skippedRows:kept.skippedRows},null);
    // A reload keeps the fixes the person already made on this phone.
@@ -757,7 +760,7 @@ function confirmSheet(again){
   forget(R.entry.id);S.draft=null;S.state=null;go("#/");
  },function(e){b.disabled=false;updateBar();
   if(e.status===409&&e.body&&e.body.duplicate){
-   openSheet('<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dq"><p>'+esc(e.message)+'</p><p id="dq" style="font-weight:600">Send this one too?</p><button class="btn" data-a="again">Send it too</button><button class="btn2" data-a="close">Cancel</button></div>',
+   openSheet('<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dq"><p>'+esc(e.message)+'</p><p id="dq" style="font-weight:600">Send this one too?</p><button class="btn" data-a="close">Do not send</button><button class="btn2" data-a="again">Send it too</button></div>',
     function(ev){var x=ev.target.closest("button");if(!x)return;closeOverlay();if(x.dataset.a==="again")confirmSheet(true)},true);
   }else toast(e.message)});
 }
@@ -836,8 +839,8 @@ function drawGlance(){
   placed.forEach(function(p){us+=tx(p.l,UH-4,u[p.i].l,"","start")});
   h+='<p class="ct">A usual day</p><p class="cs">'+esc(sent)+'</p>'+us+'</svg>';
  }
- var quiet=m.locs.filter(function(L){return !L.count}).map(function(L){return L.name});
- if(m.lines){if(quiet.length)h+='<p class="cs" style="margin-top:20px">No sheets in these 14 days from '+esc(quiet.join(", "))+'.</p>';box.innerHTML=h;return}
+ var quiet=m.locs.filter(function(L){return !L.sent[n-1]}).map(function(L){return L.name}),sentN=m.locs.length-quiet.length;
+ if(m.lines){h+='<p class="cs" style="margin-top:20px">'+esc(fmtDate(last)+": "+sentN+" of "+m.locs.length+" locations sent."+(quiet.length?" Not sent: "+quiet.join(", ")+".":""))+'</p>';box.innerHTML=h;return}
  var gr=22,gt=20,GH=gt+m.locs.length*gr+16,parts=m.locs.map(function(L){var k=L.sent.filter(Boolean).length;return L.name+" "+(k===1?"on 1 day":"on "+k+" days")});
  var gl=svgOpen(W,GH,"Sheets sent in the 14 days to "+dShort(last)+". "+parts.join(", ")+".");
  m.days.forEach(function(ds,i){gl+=tx(X(i),12,DN[new Date(ds+"T00:00:00Z").getUTCDay()].charAt(0),"","middle")});
