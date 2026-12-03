@@ -233,3 +233,64 @@ test("A6. 40 reads in 10 minutes per address, counted by x-real-ip and not x-for
   expect(clientIp(req({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" }), "5.5.5.5")).toBe("1.2.3.4");
   expect(clientIp(req({ "x-forwarded-for": "9.9.9.9" }), "5.5.5.5")).toBe("5.5.5.5");
 });
+
+// ---------- better reads ----------
+test("B7. the AI is asked for written_total and location, and told the store is never a field", async () => {
+  await read(newSheet({ name: "Ask B7", hint: "", fields: [], rowLabels: null, columns: [{ key: "a", label: "A", type: "text" }] }, [cells({ a: "x" })]));
+  const tool = lastAsk.tools[0].input_schema;
+  expect(tool.required).toContain("written_total");
+  expect(tool.required).toContain("location");
+  expect(lastAsk.system).toContain("The date, the store and the location are never fields.");
+  expect(lastAsk.system).toContain("Totals written on the sheet are not rows.");
+  expect(lastAsk.system).toContain("For a row with no tally column, work is an empty string.");
+});
+
+test("B8-10. writtenTotal, sheetLocation and dateWhy come back with the read", async () => {
+  await call("POST", "/api/locations", { name: "Marion" });
+  await call("POST", "/api/locations", { name: "Goodwill Sandusky" });
+  const def = { name: "Bales B8", hint: "", fields: [], rowLabels: null, columns: [{ key: "bale", label: "Bale #", type: "text" }, { key: "w", label: "Weight", type: "number" }] };
+  const r = await read(newSheet(def, [cells({ bale: "1", w: "900" })], { written_total: "1,900 lb", location: "Sandusky", date: "2099-01-01" }));
+  expect(r.body.writtenTotal).toBe(1900);
+  expect(r.body.sheetLocation).toBe("Goodwill Sandusky");
+  expect(r.body.dateWhy).toBe("The date on the sheet is in the future.");
+  const same = await read(newSheet(def, [cells({ bale: "1", w: "900" })], { written_total: null, location: "marion", date: "2020-01-01" }));
+  expect(same.body.writtenTotal).toBe(null);
+  expect(same.body.sheetLocation).toBe(null);
+  expect(same.body.dateWhy).toBe("The date on the sheet is more than a week old.");
+  const noMain = await read(newSheet({ ...def, name: "Two amounts B8", columns: [...def.columns, { key: "x", label: "Extra", type: "number" }] }, [cells({ bale: "1", w: "1", x: "2" })], { written_total: "3", location: "Mar", date: null }));
+  expect(noMain.body.writtenTotal).toBe(null); // no single column to add up
+  expect(noMain.body.sheetLocation).toBe(null); // "Mar" is too short to match by part
+  expect(noMain.body.dateWhy).toBe(null); // no date on the sheet
+});
+
+test("B10. dateWhy flags only dates past today or more than 7 days old", async () => {
+  const { dateWhy } = await import("../src/server.ts");
+  expect(dateWhy("2026-12-03", true, "2026-12-02")).toBe("The date on the sheet is in the future.");
+  expect(dateWhy("2026-11-25", true, "2026-12-02")).toBe(null);
+  expect(dateWhy("2026-11-24", true, "2026-12-02")).toBe("The date on the sheet is more than a week old.");
+  expect(dateWhy("2026-11-24", false, "2026-12-02")).toBe(null);
+});
+
+test("B11. a value far outside what this location sent before is flagged with why", async () => {
+  const def = { name: "Bales B11", hint: "", fields: [], rowLabels: null, columns: [{ key: "bale", label: "Bale #", type: "text" }, { key: "w", label: "Weight", type: "number" }] };
+  const values = Array.from({ length: 20 }, (_, i) => String(968 + Math.round((i * (1105 - 968)) / 19)));
+  const first = await read(newSheet(def, values.slice(0, 10).map((w, i) => cells({ bale: String(i), w }))));
+  expect((await send(first.body.entry.id, plain(first.body.entry.rows))).status).toBe(200);
+  const probe = [cells({ bale: "a", w: "2300" }), cells({ bale: "b", w: "500" }), cells({ bale: "c", w: "400" })];
+  const early = await read({ ...newSheet(def, probe), sheet: null, match: "bales-b11" });
+  expect(early.body.entry.rows[0].w.why).toBe(undefined); // only 10 values so far
+  const second = await read(newSheet(def, values.slice(10).map((w, i) => cells({ bale: String(i), w }))));
+  expect((await confirm(second.body.entry.id, { date: "2026-12-02", location: "Marion", by: "T", header: {}, rows: plain(second.body.entry.rows) })).status).toBe(200);
+  const r = await read({ ...newSheet(def, probe), sheet: null, match: "bales-b11" });
+  const w = r.body.entry.rows.map((x: any) => x.w);
+  expect(w[0]).toEqual({ v: "2300", sure: false, why: "Outside what Marion has sent before (968 to 1,105)." });
+  expect(w[1]).toEqual({ v: "500", sure: true });
+  expect(w[2].why).toBe("Outside what Marion has sent before (968 to 1,105).");
+  const elsewhere = await read({ ...newSheet(def, probe), sheet: null, match: "bales-b11" }, "Sandusky");
+  expect(elsewhere.body.entry.rows[0].w.sure).toBe(true);
+});
+
+test("B12. readMs is the median time of the last reads", async () => {
+  const s = await call("GET", "/api/state");
+  expect(typeof s.body.readMs).toBe("number");
+});
