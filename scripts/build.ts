@@ -1,17 +1,18 @@
 // Makes dist/function.ts: the whole app as one file, which is what a Railway Function runs.
-// It puts src/client.html inside src/server.ts and leaves out the page's mock mode, which is only for local work.
+// It puts src/client.html inside src/server.ts, gzipped so the file stays under Railway's size limit,
+// and leaves out the page's mock mode, which is only for local work.
 let html = await Bun.file("src/client.html").text();
 const from = html.indexOf("/* ---------- mock ---------- */");
 const to = html.indexOf("/* ---------- state ---------- */");
 if (from < 0 || to < from) throw new Error("The mock section markers are missing from src/client.html");
 html = html.slice(0, from) + html.slice(to);
 html = html.replace('var MOCK=Q.get("mock")==="1";', "var MOCK=false;");
-if (html.includes("`") || html.includes("${")) throw new Error("src/client.html must not use backticks or ${, so it can sit inside the server file as is.");
 
 let src = await Bun.file("src/server.ts").text();
 const marker = /^const CLIENT = .*\/\/ @inline-client$/m;
 if (!marker.test(src)) throw new Error("The @inline-client line is missing from src/server.ts");
-src = src.replace(marker, () => "const CLIENT = String.raw`" + html.trimEnd() + "\n`;");
+const packed = Buffer.from(Bun.gzipSync(Buffer.from(html.trimEnd() + "\n"))).toString("base64");
+src = src.replace(marker, () => `const CLIENT = Buffer.from(Bun.gunzipSync(Buffer.from("${packed}", "base64"))).toString();`);
 await Bun.write("dist/function.ts", src);
 const bytes = Buffer.byteLength(src);
 console.log(`dist/function.ts is ${bytes} bytes (limit 96000).`);
