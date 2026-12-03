@@ -16,5 +16,4 @@ const lines = packed.match(/.{1,100}/g)!.join("\n"); // short lines, so the file
 src = src.replace(marker, () => "const CLIENT = Buffer.from(Bun.gunzipSync(Buffer.from(`\n" + lines + "\n`.replace(/\\s/g, \"\"), \"base64\"))).toString();");
 await Bun.write("dist/function.ts", src);
 const bytes = Buffer.byteLength(src);
-console.log(`dist/function.ts is ${bytes} bytes (limit 96000).`);
-if (bytes > 96000) throw new Error("Too big for a Railway Function.");
+console.log(`dist/function.ts is ${bytes} bytes.`); // Railway builds it from the repo with the Dockerfile, so no size limit applies
