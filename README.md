@@ -54,9 +54,7 @@ Open `src/client.html?mock=1` in a browser to see every screen with fake data an
 
 Snap It runs on Railway, in the `rally` project, as the service `clipboard`, with a volume at `/data`. The custom domain snapit.thriftly.com was verified on Dec 2, 2026.
 
-**Today** the service is a Railway Function. Run `bun run build` and set the function's source to `dist/function.ts`. The file must stay under 96,000 bytes. It is about 91,400 bytes now.
-
-**The code is not on GitHub yet.** Once it is, connect the repo as the service's source. Railway builds the `Dockerfile` and deploys on every push to main. Set the start command to `bun dist/function.ts` and the health check to `/health`. Keep the volume.
+Every push to `main` on GitHub (`andydownard/snapit`) builds and deploys. The start command is `bun dist/function.ts` and the health check is `/health`. Keep the volume: it holds the database and photos.
 
 ## Settings
 

@@ -127,7 +127,7 @@ Each run marked 2 wrong values as sure. They were written zeros on one photo. 14
 - **Charts** are plain SVG drawn by the page, in Tufte's style. They have no gridlines and no legends, labels sit on the data, and small multiples share one scale.
 - **Demo data.** Demo numbers are labeled as made up. The site is a demo, not a trial.
 - **Cost ceiling.** The cap is 150 AI reads a day, and 40 in 10 minutes from one address. Then the app says to try later.
-- **Hosting.** It is live at https://snapit.thriftly.com (domain verified Dec 2, 2026). It runs as a Railway Function in the `rally` project, as the service `clipboard`, with the volume at `/data`. The AI key is the project's shared `ANTHROPIC_API_KEY`, used by reference. `bun run build` makes `dist/function.ts`, which must stay under 96,000 bytes. It is about 91,400 bytes now. The code is not on GitHub yet.
+- **Hosting.** It is live at https://snapit.thriftly.com (domain verified Dec 2, 2026). It runs on Railway in the `rally` project, as the service `clipboard`, with the volume at `/data`. The AI key is the project's shared `ANTHROPIC_API_KEY`, used by reference. Every push to `main` on GitHub deploys.
 
 The API is in [contract.md](contract.md).
 
