@@ -2,6 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Google Analytics. Sends the address without its query or #path, so sheet ids stay here. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6K07VB2J9G"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+// The tag is linked to Google Ads, which reads emails typed into forms. Keep Ads off here.
+gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+gtag('js', new Date());
+gtag('config', 'G-6K07VB2J9G', { page_location: location.origin + location.pathname });
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <title>Snap It</title>
@@ -460,7 +470,7 @@ function locSelect(cur,cls){
   ls.map(function(l){return '<option'+(l===cur?' selected':'')+'>'+esc(l)+'</option>'}).join("")+'<option value="">Add a location…</option></select></label>'}
 function pickLoc(sel,cur,done){if(sel.selectedIndex===sel.options.length-1){sel.value=cur||"";return addLocation(done)}done(sel.value)}
 function addLocation(done){
- openSheet('<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="al"><h3 id="al" class="rmh">Add a location</h3><form><label><span class="lbl">Name</span><input class="in" name="n" autocomplete="off" maxlength="60" required></label><div class="acts"><button class="btn" type="submit">'+I.plus+'Add</button><button class="btn2" type="button" data-a="close">Cancel</button></div></form></div>',
+ openSheet('<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="al"><h3 id="al" class="rmh">Add a location</h3><form action="/"><label><span class="lbl">Name</span><input class="in" name="n" autocomplete="off" maxlength="60" required></label><div class="acts"><button class="btn" type="submit">'+I.plus+'Add</button><button class="btn2" type="button" data-a="close">Cancel</button></div></form></div>',
   function(e){if(e.target.closest('[data-a="close"]'))closeOverlay()},true);
  var f=overlay.querySelector("form");f.n.focus();
  f.addEventListener("submit",function(e){e.preventDefault();var n=f.n.value.trim();if(!n)return;
@@ -888,10 +898,12 @@ function renderData(id,log,d0){
    GL=glanceModel(sh,en);
    h+=(S.state&&S.state.samples&&S.state.samples.length?'<p class="foot" style="margin:16px 0 0">'+I.info+'<span>Demo. The numbers already here are made up.</span></p>':'')+'<div class="glance" id="glance"></div>';
   }else h+='<div class="empty"><span class="ti">'+I.chart+'</span><b>No data yet</b>Charts show here once someone sends this sheet.</div>';
-  app.innerHTML=h+'</main><div class="bbar"><div class="in2"><button class="btn2" data-a="copy">'+I.link+'Copy live link</button><a class="btn" href="/data/'+encodeURIComponent(sh.id)+'.csv" download>'+I.down+'Download CSV</a></div></div>';
+  app.innerHTML=h+'</main><div class="bbar"><div class="in2"><button class="btn2" data-a="copy">'+I.link+'Copy live link</button><button class="btn" data-a="csv">'+I.down+'Download CSV</button></div></div>';
   drawGlance();
   app.onclick=function(e){if(e.target.closest('[data-a="back"]'))return go("#/");
    var tab=e.target.closest(".seg a");if(tab){e.preventDefault();if(tab.hasAttribute("aria-current"))return;history.replaceState(null,"",tab.getAttribute("href"));window.scrollTo(0,0);return renderData(id,!log,d)}
+   // The link is never on the page, so Google Analytics does not see the sheet's address.
+   if(e.target.closest('[data-a="csv"]')){var a=document.createElement("a");a.href="/data/"+encodeURIComponent(sh.id)+".csv";a.download="";a.click();return}
    if(e.target.closest('[data-a="copy"]')){var u=new URL("/data/"+encodeURIComponent(sh.id)+".csv?inline=1",location.href).href;copy(u).then(function(){toast("Link copied. In Power BI or Excel choose Get data, From web.")})}
    var rb=e.target.closest("button[data-e]");if(rb)go("#/entry/"+encodeURIComponent(sh.id)+"/"+encodeURIComponent(rb.dataset.e))};
  }
@@ -958,7 +970,7 @@ function renderEntry(sid,eid){
  },function(e){app.innerHTML=topbar("Sheet","")+'<main class="wrap"><p class="err">'+esc(e.message)+'</p></main>'});
 }
 function openRemove(eid,sid){
- openSheet('<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rmt" aria-describedby="rmx"><h3 id="rmt" class="rmh">Remove this sheet?</h3><p id="rmx" style="margin:0 0 16px">Its rows leave the data. The photo is kept.</p><form><label><span class="lbl">Your name</span><input class="in" name="by" autocomplete="name" value="'+esc(LS.get("snapit.by")||"")+'"></label><p class="err small rme" id="rme" role="alert"></p><div class="acts"><button class="btn" type="submit">Remove</button><button class="btn2" type="button" data-a="cancel">Cancel</button></div></form></div>',
+ openSheet('<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rmt" aria-describedby="rmx"><h3 id="rmt" class="rmh">Remove this sheet?</h3><p id="rmx" style="margin:0 0 16px">Its rows leave the data. The photo is kept.</p><form action="/"><label><span class="lbl">Your name</span><input class="in" name="by" autocomplete="name" value="'+esc(LS.get("snapit.by")||"")+'"></label><p class="err small rme" id="rme" role="alert"></p><div class="acts"><button class="btn" type="submit">Remove</button><button class="btn2" type="button" data-a="cancel">Cancel</button></div></form></div>',
  function(e){if(e.target.closest('[data-a="cancel"]'))closeOverlay()},true);
  var f=overlay.querySelector("form"),er=overlay.querySelector("#rme");
  f.addEventListener("submit",function(e){e.preventDefault();var by=f.by.value.trim(),b=f.querySelector('[type="submit"]');

@@ -509,3 +509,15 @@ test("a reader that cannot be reached is not called slow", async () => {
   expect(r.status).toBe(502);
   expect(r.body.error).toBe("The reader is not available right now. Try again in a minute.");
 });
+
+test("the page has Google Analytics and never sends the query or #path", async () => {
+  const html = await Bun.file(new URL("../src/client.html", import.meta.url)).text();
+  const head = html.slice(0, html.indexOf("</head>"));
+  expect(head.split("googletagmanager.com/gtag/js?id=G-6K07VB2J9G").length).toBe(2);
+  expect(head).toContain("gtag('config', 'G-6K07VB2J9G', { page_location: location.origin + location.pathname });");
+  // Google reads each form's address and each download link on the page, and Google Ads reads typed emails.
+  expect(html).not.toMatch(/<form(?![^>]*action="\/")/);
+  expect(html).not.toMatch(/<a [^>]*download/);
+  expect(head.indexOf("gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied'")).toBeGreaterThan(-1);
+  expect(head.indexOf("gtag('consent'")).toBeLessThan(head.indexOf("gtag('js'"));
+});
